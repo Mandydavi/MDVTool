@@ -288,12 +288,38 @@ public static class TaskStore
     private static readonly object Gate = new();
     private const int MaxRecords = 200;
 
-    /// <summary>exe 所在目录下的「历史记录」文件夹</summary>
-    public static string Dir => Path.Combine(AppContext.BaseDirectory, "历史记录");
+    /// <summary>运行数据目录：程序目录下的 data\（历史记录、更新标记等）</summary>
+    public static string DataDir => Path.Combine(AppContext.BaseDirectory, "data");
+
+    /// <summary>下载历史：data\历史记录\history.json</summary>
+    public static string Dir => Path.Combine(DataDir, "历史记录");
     public static string FilePath => Path.Combine(Dir, "history.json");
+
+    /// <summary>旧版把历史记录直接放在程序目录\历史记录，首次启动时搬到 data\历史记录</summary>
+    private static void MigrateLegacy()
+    {
+        try
+        {
+            string legacyDir = Path.Combine(AppContext.BaseDirectory, "历史记录");
+            string legacyFile = Path.Combine(legacyDir, "history.json");
+            if (!File.Exists(FilePath) && File.Exists(legacyFile))
+            {
+                Directory.CreateDirectory(Dir);
+                File.Move(legacyFile, FilePath);
+                try
+                {
+                    if (Directory.Exists(legacyDir) && !Directory.EnumerateFileSystemEntries(legacyDir).Any())
+                        Directory.Delete(legacyDir);
+                }
+                catch { }
+            }
+        }
+        catch { /* 迁移失败不影响使用，旧文件留着 */ }
+    }
 
     public static List<TaskRecord> Load()
     {
+        MigrateLegacy();
         try
         {
             if (File.Exists(FilePath))

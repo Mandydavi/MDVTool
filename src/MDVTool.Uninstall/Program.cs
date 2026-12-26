@@ -396,7 +396,7 @@ namespace MDVUninstall
             var card = new CardPanel { Location = new Point(30, 92), Size = new Size(480, 150) };
             Controls.Add(card);
             AddLabel("将移除", 9f, Ui.Muted, 20, 14, FontStyle.Regular, card);
-            AddLabel("程序文件与下载组件（约 " + Fmt(Uninstaller.DirSize(dir)) + "）\r\n桌面与开始菜单快捷方式、控制面板里的卸载入口",
+            AddLabel("程序文件、下载组件与运行数据 data\\（约 " + Fmt(Uninstaller.DirSize(dir)) + "）\r\n桌面与开始菜单快捷方式、设置 → 应用里的卸载入口",
                 9.5f, Ui.Ink, 20, 36, FontStyle.Regular, card, 440, 42);
             AddLabel("不会动", 9f, Ui.Muted, 20, 88, FontStyle.Regular, card);
             AddLabel("已下载的文件与模型、浏览器扩展（扩展需在浏览器扩展管理页手动移除）",

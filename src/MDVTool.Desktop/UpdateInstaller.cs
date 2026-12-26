@@ -29,6 +29,9 @@ public static class UpdateInstaller
     public const string ApplyFlag = "--apply-update";
     private const string HealthMarker = ".mdv-health";
 
+    /// <summary>健康标记放在 data\ 下，不散落在程序根目录</summary>
+    private static string HealthPath(string install) => Path.Combine(install, "data", HealthMarker);
+
     /// <summary>安装目录 = 当前 exe 所在目录</summary>
     public static string InstallDir =>
         Path.GetDirectoryName(Environment.ProcessPath ?? AppContext.BaseDirectory)
@@ -231,7 +234,8 @@ public static class UpdateInstaller
     {
         try
         {
-            string marker = Path.Combine(InstallDir, HealthMarker);
+            string marker = HealthPath(InstallDir);
+            Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
             File.WriteAllText(marker, UpdateService.CurrentText + " " + DateTime.Now.ToString("s"));
         }
         catch { }
@@ -329,7 +333,7 @@ public static class UpdateInstaller
     /// <summary>等新版本写出「启动正常」标记；进程提前退出或超时没标记都算失败</summary>
     private static bool Healthy(Process? proc, string install, string exeName)
     {
-        string marker = Path.Combine(install, HealthMarker);
+        string marker = HealthPath(install);
         try { if (File.Exists(marker)) File.Delete(marker); } catch { }
 
         DateTime started = DateTime.Now;
@@ -362,7 +366,7 @@ public static class UpdateInstaller
         {
             string rel = Path.GetRelativePath(install, file);
             if (rel.StartsWith(".mdv-backup", StringComparison.OrdinalIgnoreCase)) continue;
-            if (rel.StartsWith(HealthMarker, StringComparison.OrdinalIgnoreCase)) continue;
+            if (rel.EndsWith(HealthMarker, StringComparison.OrdinalIgnoreCase)) continue;
 
             string dest = Path.Combine(backup, rel);
             string? parent = Path.GetDirectoryName(dest);

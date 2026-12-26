@@ -765,10 +765,10 @@ namespace MDVPack
             _pages[1].Controls.Add(infoCard);
             InfoRow(infoCard, 20, "版本", string.IsNullOrEmpty(_pack.Version) ? "—" : "v" + _pack.Version);
             InfoRow(infoCard, 54, "包含内容",
-                "主程序（自包含，无需 .NET 运行时）\r\n" +
-                "下载组件 aria2c（离线可用）\r\n" +
-                "浏览器嗅探扩展\r\n" +
-                "README / LICENSE / 分发说明", 92);
+                "主程序 MDV Tool.exe（自包含，无需 .NET）\r\n" +
+                "卸载程序 MDVUninstall.exe\r\n" +
+                "下载引擎 aria2c.exe · 浏览器扩展 BrowserExtension\\\r\n" +
+                "运行数据 data\\（下载历史、更新标记）", 92);
             InfoRow(infoCard, 158, "卸载", "开始菜单里的「卸载 MDV Tool」，\r\n或 设置 → 应用 → MDV Tool", 56);
             Lbl(_pages[1], "安装位置默认为当前用户目录，不需要管理员权限", 9f, Ui.Faint, 32, 374);
 

@@ -88,8 +88,6 @@ if (Test-Path $uninstProj) {
     if (-not (Test-Path $uninstExe)) { throw "MDVUninstall.exe missing: $uninstExe" }
     Copy-Item $uninstExe $payload -Force
 }
-$extraDoc = Join-Path $root "docs\DISTRIBUTION.txt"
-if (Test-Path $extraDoc) { Copy-Item $extraDoc $payload -Force }
 $extSrc = Join-Path $root "extensions\BrowserExtension"
 if (Test-Path $extSrc) {
     Copy-Item $extSrc (Join-Path $payload "BrowserExtension") -Recurse -Force

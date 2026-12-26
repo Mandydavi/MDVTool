@@ -31,6 +31,9 @@ public partial class App : Application
         Settings = AppSettings.Load();
         ThemeManager.Apply(Settings.DarkMode, Settings.Palette);
         FluentTheme.Init();
+
+        // 启动成功标记：应用内更新器据此确认新版本能正常启动，不再回滚
+        UpdateInstaller.MarkHealthy();
     }
 
     private void OnUnhandled(object? sender, DispatcherUnhandledExceptionEventArgs e)

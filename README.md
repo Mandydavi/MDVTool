@@ -132,6 +132,27 @@ flowchart LR
 - `m3u8` / HLS 直播回放：分片并发下载、AES-128 解密、合并成 MP4（没装 ffmpeg 时保留 TS 流）
 - `mpd` / DASH：交给 yt-dlp 按分片并发下载并封装
 
+## 安装后的目录结构
+
+通过 `Setup.exe` 安装后（默认装到 `%LOCALAPPDATA%\MDV Tool`，可在向导里自选目录），文件夹长这样：
+
+```
+MDV Tool\
+├─ MDV Tool.exe            主程序（单文件，自包含，不依赖 .NET 运行时）
+├─ MDVUninstall.exe        卸载程序：开始菜单 / 设置 → 应用 / 软件内「设置 → 关于」都指向它
+├─ aria2c.exe              下载引擎（离线可用）
+├─ README.md               使用说明
+├─ LICENSE                 开源许可
+├─ BrowserExtension\       浏览器扩展（Chrome / Edge「加载已解压的扩展程序」选这个目录）
+└─ data\                   运行数据（卸载时随程序目录一起移除）
+   ├─ 历史记录\history.json  下载历史
+   └─ .mdv-health          应用内更新用的启动健康标记（内部文件，可忽略）
+```
+
+- 绿色版（`Portable.zip`）解压后结构相同，只是不写快捷方式和卸载入口；`MDVUninstall.exe` 照样能用
+- 下载好的文件与模型不在安装目录里，卸载不会动它们
+- 个人设置与规则在 `%APPDATA%\MDVTool\`（`settings.json` / `rules.json`），卸载时可勾选是否一并删除
+
 ## 浏览器扩展
 
 在 Chrome / Edge 打开 `chrome://extensions`，开启「开发者模式」→「加载已解压的扩展程序」→ 选择仓库里的 `extensions/BrowserExtension/` 目录。主程序需保持运行且「浏览器嗅探桥」为开启状态；扩展会先 `/ping` 探测，主程序没开时静默忽略。
