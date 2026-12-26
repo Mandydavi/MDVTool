@@ -235,6 +235,19 @@ public partial class FluentWindow : Window
         Close();
     }
 
+    /// <summary>卸载流程用：跳过关闭确认与托盘驻留，直接退出进程</summary>
+    public void ShutdownForUninstall()
+    {
+        _exiting = true;
+        if (_trayMenu != null)
+        {
+            var m = _trayMenu;
+            _trayMenu = null;
+            m.SafeClose();
+        }
+        Application.Current.Shutdown();
+    }
+
     private bool _askingClose;
 
     protected override void OnClosing(CancelEventArgs e)

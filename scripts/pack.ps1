@@ -77,6 +77,17 @@ foreach ($f in @("aria2c.exe")) {
     $p = Join-Path $root ("bin\" + $f)
     if (Test-Path $p) { Copy-Item $p $payload -Force }
 }
+
+# 卸载程序：随包分发，安装后用于开始菜单 / 设置→应用 的卸载入口
+$uninstProj = Join-Path $root "src\MDVTool.Uninstall\MDVTool.Uninstall.csproj"
+if (Test-Path $uninstProj) {
+    Write-Host "Building uninstaller..."
+    & dotnet build $uninstProj -c Release -v:q -nologo
+    if ($LASTEXITCODE -ne 0) { throw "uninstaller build failed" }
+    $uninstExe = Join-Path $root "src\MDVTool.Uninstall\bin\Release\net48\MDVUninstall.exe"
+    if (-not (Test-Path $uninstExe)) { throw "MDVUninstall.exe missing: $uninstExe" }
+    Copy-Item $uninstExe $payload -Force
+}
 $extraDoc = Join-Path $root "docs\DISTRIBUTION.txt"
 if (Test-Path $extraDoc) { Copy-Item $extraDoc $payload -Force }
 $extSrc = Join-Path $root "extensions\BrowserExtension"

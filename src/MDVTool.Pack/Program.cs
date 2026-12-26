@@ -751,7 +751,7 @@ namespace MDVPack
                 "下载组件 aria2c（离线可用）\r\n" +
                 "浏览器嗅探扩展\r\n" +
                 "README / LICENSE / 分发说明", 92);
-            InfoRow(infoCard, 158, "卸载", "可在「设置 → 应用」中卸载，\r\n或运行安装目录下的 uninstall.bat", 56);
+            InfoRow(infoCard, 158, "卸载", "开始菜单里的「卸载 MDV Tool」，\r\n或 设置 → 应用 → MDV Tool", 56);
             Lbl(_pages[1], "安装位置默认为当前用户目录，不需要管理员权限", 9f, Ui.Faint, 32, 374);
 
             // ---------------- 2 安装位置 ----------------
@@ -929,6 +929,12 @@ namespace MDVPack
         public static void Create(string dir, string exe, string name, string version,
             bool desktop, bool startMenu)
         {
+            string uninstaller = Path.Combine(dir, "MDVUninstall.exe");
+            bool hasUninstaller = File.Exists(uninstaller);
+
+            // 升级安装时清掉旧版留下的 uninstall.bat
+            try { string oldBat = Path.Combine(dir, "uninstall.bat"); if (File.Exists(oldBat)) File.Delete(oldBat); } catch { }
+
             try
             {
                 if (startMenu)
@@ -937,6 +943,7 @@ namespace MDVPack
                         Environment.GetFolderPath(Environment.SpecialFolder.Programs), name);
                     Directory.CreateDirectory(group);
                     Make(Path.Combine(group, name + ".lnk"), exe);
+                    if (hasUninstaller) Make(Path.Combine(group, "卸载 " + name + ".lnk"), uninstaller);
                 }
                 if (desktop)
                     Make(Path.Combine(
@@ -945,34 +952,41 @@ namespace MDVPack
             }
             catch { }
 
-            if (!startMenu) return;
+            // 卸载入口：即使不勾选开始菜单也注册，这样「设置 → 应用」里始终能卸载
+            if (!hasUninstaller) return;
             try
             {
-                string un = Path.Combine(dir, "uninstall.bat");
-                File.WriteAllText(un,
-                    "@echo off\r\n" +
-                    "taskkill /IM \"MDV Tool.exe\" /F >nul 2>&1\r\n" +
-                    "reg delete \"HKCU\\" + Key + "\" /f >nul 2>&1\r\n" +
-                    "del /Q \"%~dp0*.exe\" >nul 2>&1\r\n" +
-                    "del /Q \"%~dp0*.dll\" >nul 2>&1\r\n" +
-                    "del /Q \"%~dp0*.json\" >nul 2>&1\r\n" +
-                    "del /Q \"%~dp0*.md\" >nul 2>&1\r\n" +
-                    "rmdir /S /Q \"%~dp0BrowserExtension\" >nul 2>&1\r\n" +
-                    "rmdir \"%~dp0\" 2>nul\r\n" +
-                    "echo Removed.\r\npause\r\n", Encoding.ASCII);
-
                 using (var k = Registry.CurrentUser.CreateSubKey(Key))
                 {
                     k.SetValue("DisplayName", name);
                     k.SetValue("DisplayVersion", version);
+                    k.SetValue("Publisher", "Mandydavi");
                     k.SetValue("InstallLocation", dir);
                     k.SetValue("DisplayIcon", exe);
-                    k.SetValue("UninstallString", "\"" + un + "\"");
+                    k.SetValue("UninstallString", "\"" + uninstaller + "\"");
+                    k.SetValue("QuietUninstallString", "\"" + uninstaller + "\" /quiet");
+                    k.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
+                    k.SetValue("EstimatedSize", (int)Math.Min(int.MaxValue, DirSizeKb(dir)), RegistryValueKind.DWord);
+                    k.SetValue("URLInfoAbout", "https://github.com/Mandydavi/MDVTool");
                     k.SetValue("NoModify", 1);
                     k.SetValue("NoRepair", 1);
                 }
             }
             catch { }
+        }
+
+        private static long DirSizeKb(string dir)
+        {
+            try
+            {
+                long total = 0;
+                foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                {
+                    try { total += new FileInfo(f).Length; } catch { }
+                }
+                return total / 1024;
+            }
+            catch { return 0; }
         }
 
         private static void Make(string lnk, string target)

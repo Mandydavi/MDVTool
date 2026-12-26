@@ -412,6 +412,17 @@
                                     <TextBlock Grid.Column="1" Text="MIT" FontWeight="SemiBold"/>
                                 </Grid>
                             </Border>
+                            <Border Style="{StaticResource Row}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="卸载" Style="{StaticResource FlLabel}"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="移除程序文件、快捷方式与卸载入口；已下载的文件与模型不会动" Style="{StaticResource FlHint}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Style="{StaticResource FlBtnSecondary}" Height="32" Content="卸载 MDV Tool…"
+                                            VerticalAlignment="Center" Click="Uninstall_Click"/>
+                                </Grid>
+                            </Border>
                             <Border Style="{StaticResource RowLast}">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

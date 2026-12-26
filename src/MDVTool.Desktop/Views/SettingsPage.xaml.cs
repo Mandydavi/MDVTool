@@ -92,6 +92,56 @@ public partial class SettingsPage : UserControl
         dlg.ShowDialog();
     }
 
+    private void Uninstall_Click(object sender, RoutedEventArgs e)
+    {
+        string dir = AppContext.BaseDirectory.TrimEnd('\\');
+        var r = MessageBox.Show(
+            "将从这台电脑移除 MDV Tool：\n\n" +
+            "· 程序文件与下载组件\n" +
+            "· 桌面与开始菜单快捷方式、卸载入口\n\n" +
+            "已下载的文件与模型不会动。\n\n继续吗？",
+            "卸载 MDV Tool", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        if (r != MessageBoxResult.OK) return;
+
+        try
+        {
+            string un = System.IO.Path.Combine(dir, "MDVUninstall.exe");
+            if (System.IO.File.Exists(un))
+            {
+                // 安装版：交给专用卸载程序（带确认界面、可选是否保留设置）
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(un)
+                { UseShellExecute = true, WorkingDirectory = dir });
+                (Window.GetWindow(this) as FluentWindow)?.ShutdownForUninstall();
+                return;
+            }
+
+            // 绿色版（没有卸载程序）：退出后由系统清理程序目录、设置与快捷方式
+            string appData = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MDVTool");
+            string desktop = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "MDV Tool.lnk");
+            string programs = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Programs), "MDV Tool");
+            string cmd = "/c ping -n 3 127.0.0.1 >nul & " +
+                         "rmdir /s /q \"" + dir + "\" & " +
+                         "rmdir /s /q \"" + appData + "\" & " +
+                         "del /f /q \"" + desktop + "\" & " +
+                         "rmdir /s /q \"" + programs + "\"";
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", cmd)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+                WorkingDirectory = System.IO.Path.GetTempPath()
+            });
+            (Window.GetWindow(this) as FluentWindow)?.ShutdownForUninstall();
+        }
+        catch (Exception ex)
+        {
+            AppHost.I.Toast("卸载失败：" + ex.Message);
+        }
+    }
+
     // ==================================================================
     // 外观
     // ==================================================================

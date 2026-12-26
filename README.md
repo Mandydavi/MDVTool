@@ -85,6 +85,7 @@
 - 历史与统计（按天分组、完成数 / 累计体积 / 完成率）、队列多选批量操作
 - 应用内自动更新：强制验签、备份、失败自动回滚
 - 发布验证：设置 → 安全与验证 → 文件验证器，核对发布清单签名 / SHA-256 / 文件大小 / Windows 数字签名
+- 安装与卸载：Fluent 安装向导（离线全量包）；卸载可从开始菜单「卸载 MDV Tool」、设置 → 应用或软件「设置 → 关于 → 卸载」，可选是否保留个人设置
 
 ## 里面发生了什么
 
@@ -288,6 +289,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1
 |---|---|
 | `src/MDVTool.Desktop/` | 主程序（WPF），`Sources/` 为下载源适配器 |
 | `src/MDVTool.Pack/` | 打包器与安装向导（SetupWizard） |
+| `src/MDVTool.Uninstall/` | 卸载程序（MDVUninstall.exe，随安装包分发） |
 | `src/MDVTool.Setup/` | 早期独立安装器（已不再随发布包分发） |
 | `extensions/BrowserExtension/` | 浏览器嗅探扩展 |
 | `scripts/` | 打包（`pack.ps1`）、发布清单（`release-manifest.ps1`）、签名（`sign-manifest.ps1` / `sign-release.ps1`） |
