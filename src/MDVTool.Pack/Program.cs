@@ -501,6 +501,31 @@ namespace MDVPack
         }
     }
 
+    /// <summary>圆形序号徽章（欢迎页 1 / 2 / 3）：墨蓝圆底 + 白色数字，抗锯齿自绘</summary>
+    internal sealed class NumBadge : Control
+    {
+        public string Text = "";
+
+        public NumBadge()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Size = new Size(24, 24);
+            Font = Ui.F(8.5f, FontStyle.Bold);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var bg = new SolidBrush(Parent != null ? Parent.BackColor : Ui.Surface)) g.FillRectangle(bg, ClientRectangle);
+            using (var soft = new SolidBrush(Color.FromArgb(0xEE, 0xF2, 0xF8))) g.FillEllipse(soft, 0, 0, 23, 23);
+            using (var b = new SolidBrush(Ui.Navy)) g.FillEllipse(b, 3, 3, 17, 17);
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(3, 3, 17, 17), Color.White,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+        }
+    }
+
     /// <summary>完成页的绿色对勾徽章</summary>
     internal sealed class DoneBadge : Control
     {
@@ -613,7 +638,7 @@ namespace MDVPack
         private readonly Panel[] _pages = new Panel[6];
         private readonly FlatButton _back = new FlatButton { Kind = BtnKind.Secondary, Text = "上一步" };
         private readonly FlatButton _next = new FlatButton { Kind = BtnKind.Primary, Text = "下一步" };
-        private readonly FlatButton _cancel = new FlatButton { Kind = BtnKind.Ghost, Text = "取消" };
+        private readonly FlatButton _cancel = new FlatButton { Kind = BtnKind.Secondary, Text = "取消" };
         private readonly RoundInput _dir = new RoundInput();
         private readonly FlatCheckBox _desktop = new FlatCheckBox { Text = "创建桌面快捷方式" };
         private readonly FlatCheckBox _startMenu = new FlatCheckBox { Text = "创建开始菜单快捷方式与卸载入口" };
@@ -713,19 +738,10 @@ namespace MDVPack
 
         private static void FeatureRow(CardPanel card, int y, string num, string head, string desc)
         {
-            var badge = new Label
-            {
-                Text = num,
-                Font = Ui.F(8.5f, FontStyle.Bold),
-                ForeColor = Color.White,
-                BackColor = Ui.Navy,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Size = new Size(22, 22),
-                Location = new Point(22, y + 1)
-            };
+            var badge = new NumBadge { Text = num, Location = new Point(22, y) };
             card.Controls.Add(badge);
-            Lbl(card, head, 10.5f, Ui.Ink, 56, y - 2, 0, 0, FontStyle.Bold, Ui.Surface);
-            Lbl(card, desc, 9f, Ui.Muted, 56, y + 22, 388, 38, FontStyle.Regular, Ui.Surface);
+            Lbl(card, head, 10.5f, Ui.Ink, 58, y - 2, 0, 0, FontStyle.Bold, Ui.Surface);
+            Lbl(card, desc, 9f, Ui.Muted, 58, y + 22, 392, 36, FontStyle.Regular, Ui.Surface);
         }
 
         private void BuildPages()
@@ -736,9 +752,9 @@ namespace MDVPack
             PageHead(_pages[0], "欢迎使用 MDV Tool 安装程序", "下载 · 整理 · 自动化 —— 一条链接，剩下的交给它");
             var welcomeCard = new CardPanel { Location = new Point(30, 108), Size = new Size(474, 212) };
             _pages[0].Controls.Add(welcomeCard);
-            FeatureRow(welcomeCard, 24, "1", "完整离线包", "主程序、下载引擎与浏览器扩展都在里面，装完不用联网、不用配环境。");
+            FeatureRow(welcomeCard, 24, "1", "完整离线包", "主程序、下载引擎与浏览器扩展都在里面，装完即用、不用联网。");
             FeatureRow(welcomeCard, 92, "2", "干净安装", "装到你的用户目录，不写系统目录；自带卸载入口，删得干净。");
-            FeatureRow(welcomeCard, 160, "3", "官方发布版本", "可在软件「设置 → 安全与验证 → 文件验证器」里核对发布清单与 SHA-256。");
+            FeatureRow(welcomeCard, 160, "3", "官方发布版本", "可在软件「设置 → 安全与验证」里核对发布清单与 SHA-256。");
             Lbl(_pages[0], "点击「下一步」继续", 9.5f, Ui.Faint, 32, 344);
 
             // ---------------- 1 自述信息 ----------------
