@@ -108,7 +108,7 @@
 
 | | |
 |:--:|---|
-| **1** | 从 [Releases](../../releases/latest) 下载 `MDVTool-1.3.0-SingleFile.exe`，双击即用 |
+| **1** | 从 [Releases](../../releases/latest) 下载 `MDVTool-2.1.2-SingleFile.exe`，双击即用 |
 | **2** | 把链接粘进输入框，或直接把 `.torrent` 拖进来 |
 | **3** | 点「开始下载」。测速、选源、归类，它自己完成 |
 
@@ -166,11 +166,11 @@ flowchart LR
 
 | 文件 | 适合 | 说明 |
 |---|---|---|
-| `MDVTool-1.3.0-SingleFile.exe` | 只想拿一个 exe | 首次运行自解包到 `%LOCALAPPDATA%`，之后按版本复用 |
-| `MDVTool-1.3.0-Portable.zip` | 放 U 盘、拷走就用 | 解压后双击 `MDV Tool.exe`，不写注册表 |
-| `MDVTool-1.3.0-Setup.exe` | 想要安装与卸载入口 | 带安装向导，建开始菜单 / 桌面快捷方式与卸载项 |
-| `MDVTool-1.3.0-Bundle.zip` | 内网分发、装机合集 | 主程序、安装器、浏览器扩展分目录放好，附 MANIFEST |
-| `MDVTool-1.3.0-Update.zip` | 已在用旧版 | 只含主程序与引擎，覆盖即可更新 |
+| `MDVTool-2.1.2-SingleFile.exe` | 只想拿一个 exe | 首次运行自解包到 `%LOCALAPPDATA%`，之后按版本复用 |
+| `MDVTool-2.1.2-Portable.zip` | 放 U 盘、拷走就用 | 解压后双击 `MDV Tool.exe`，不写注册表 |
+| `MDVTool-2.1.2-Setup.exe` | 想要安装与卸载入口 | 带安装向导，建开始菜单 / 桌面快捷方式与卸载项 |
+| `MDVTool-2.1.2-Bundle.zip` | 内网分发、装机合集 | 主程序、安装器、浏览器扩展分目录放好，附 MANIFEST |
+| `MDVTool-2.1.2-Update.zip` | 已在用旧版 | 只含主程序与引擎，覆盖即可更新 |
 
 > **仅支持 Windows 10 / 11（64 位）**，发布包自包含，不需要安装 .NET 运行时。
 > macOS 与 Linux 不支持——界面是 C# / WPF 写的，WPF 只有 Windows 有。
@@ -276,10 +276,10 @@ powershell -ExecutionPolicy Bypass -File scripts\sign-manifest.ps1 -Path version
 ### 发版
 
 ```
-git tag v1.3.0 && git push origin v1.3.0
+git tag v2.1.2 && git push origin v2.1.2
 ```
 
-GitHub Actions 会编译、重命名成 `MDVTool-1.3.0-SingleFile.exe` / `.zip`、算 SHA-256 并建 Release。
+GitHub Actions 会编译、重命名成 `MDVTool-2.1.2-SingleFile.exe` / `.zip`、算 SHA-256 并建 Release。
 
 发完版记得：把 `version.json` 的 `version` / `size` / `sha256` / `url` 改成新版本（`url` 指向该 tag 下的 `MDVTool-x.y.z-Update.zip`），重新签名后提交 —— 客户端下次检查才会看到更新。
 
