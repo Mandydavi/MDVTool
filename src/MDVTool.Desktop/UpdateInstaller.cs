@@ -105,9 +105,68 @@ public static class UpdateInstaller
         string payload = Path.Combine(dir, "payload");
         progress?.Report((0.99, "正在解包…"));
         if (Directory.Exists(payload)) Directory.Delete(payload, true);
-        await Task.Run(() => ZipFile.ExtractToDirectory(pkg, payload, true), ct);
+        await Task.Run(() => SafeExtractZip(pkg, payload), ct);
         progress?.Report((1, "更新包已就绪"));
         return payload;
+    }
+
+    /// <summary>
+    /// 安全解压更新包：
+    /// - 拒绝绝对路径、盘符与 `..`（Zip Slip 路径穿越）
+    /// - 拒绝 NTFS 备用数据流（文件名含冒号）
+    /// - 限制条目数与解压后总大小，防止压缩炸弹
+    /// - 拒绝 .lnk / .url / .scr 等会诱导用户执行的非程序文件
+    /// </summary>
+    private static void SafeExtractZip(string zipPath, string destDir)
+    {
+        const int MaxEntries = 400;
+        const long MaxTotalBytes = 600L * 1024 * 1024;
+        var blockedExt = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".lnk", ".url", ".scr", ".pif", ".cpl", ".hta", ".reg", ".vbs", ".wsh"
+        };
+
+        Directory.CreateDirectory(destDir);
+        string root = Path.GetFullPath(destDir);
+        if (!root.EndsWith(Path.DirectorySeparatorChar.ToString())) root += Path.DirectorySeparatorChar;
+
+        using var zip = ZipFile.OpenRead(zipPath);
+        if (zip.Entries.Count == 0 || zip.Entries.Count > MaxEntries)
+            throw new InvalidOperationException($"更新包文件数量异常（{zip.Entries.Count}），已拒绝安装");
+
+        int files = 0;
+        long total = 0;
+        foreach (var entry in zip.Entries)
+        {
+            var raw = entry.FullName ?? "";
+            if (raw.Length == 0) continue;
+            if (raw.Contains(':') || Path.IsPathRooted(raw) || raw.StartsWith("/") || raw.StartsWith("\\"))
+                throw new InvalidOperationException("更新包包含非法路径，已拒绝安装：" + raw);
+
+            var target = Path.GetFullPath(Path.Combine(destDir, raw.Replace('/', Path.DirectorySeparatorChar)));
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("更新包包含越界路径，已拒绝安装：" + raw);
+
+            if (string.IsNullOrEmpty(entry.Name))
+            {
+                Directory.CreateDirectory(target);
+                continue;
+            }
+
+            var ext = Path.GetExtension(target);
+            if (blockedExt.Contains(ext))
+                throw new InvalidOperationException("更新包包含不允许的文件类型：" + raw);
+
+            files++;
+            total += entry.Length;
+            if (files > MaxEntries || total > MaxTotalBytes)
+                throw new InvalidOperationException("更新包解压后体积异常，已拒绝安装");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            entry.ExtractToFile(target, overwrite: true);
+        }
+
+        if (files == 0) throw new InvalidOperationException("更新包是空的，已拒绝安装");
     }
 
     private static async Task DownloadHttpAsync(

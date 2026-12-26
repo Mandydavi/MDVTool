@@ -51,6 +51,9 @@
             <RadioButton Style="{StaticResource FlNav}" GroupName="setnav" Tag="integ" Checked="SetNav_Checked">
                 <TextBlock Text="集成" Tag="setnavtext"/>
             </RadioButton>
+            <RadioButton Style="{StaticResource FlNav}" GroupName="setnav" Tag="security" Checked="SetNav_Checked">
+                <TextBlock Text="安全与验证" Tag="setnavtext"/>
+            </RadioButton>
             <RadioButton Style="{StaticResource FlNav}" GroupName="setnav" Tag="about" Checked="SetNav_Checked">
                 <TextBlock Text="关于" Tag="setnavtext"/>
             </RadioButton>
@@ -337,6 +340,51 @@
                     </Border>
                 </Grid>
 
+                <!-- 安全与验证 -->
+                <Grid x:Name="SecSecurity" Visibility="Collapsed">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="安全与验证" FontSize="18" FontWeight="Bold" Margin="0,4,0,14"/>
+
+                    <Border Grid.Row="1" Style="{StaticResource FlCard}" Padding="18,16">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource FlAccentSoft}" Margin="0,0,12,0">
+                                        <ctrl:VectorIcon Kind="shield" Width="18" Height="18" Foreground="{DynamicResource FlAccent}"
+                                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="文件验证器" FontWeight="SemiBold" FontSize="13.5"/>
+                                        <TextBlock Text="验证 MDV Tool 安装包及其他发布文件是否为官方原版" Style="{StaticResource FlHint}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Button Style="{StaticResource FlBtnPrimary}" Height="34" Padding="16,0" Content="打开文件验证器…"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center" Click="OpenVerifier_Click"/>
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource FlBorder}" Margin="0,14,0,10"/>
+                            <TextBlock Text="验证依据与结论" Style="{StaticResource FlLabel}"/>
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Style="{StaticResource FlHint}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="• 发布清单签名：用客户端内置的 ECDSA P-256 公钥验证 release-manifest.json，签名缺失或无效直接判为「无法验证」"/>
+                                <TextBlock Style="{StaticResource FlHint}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="• 文件完整性：比对文件大小与 SHA-256，与清单不一致判为「文件已修改」"/>
+                                <TextBlock Style="{StaticResource FlHint}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="• Windows 数字签名：读取 Authenticode 签名并校验证书链；尚未配置代码签名证书时如实显示「未签名」"/>
+                                <TextBlock Style="{StaticResource FlHint}" TextWrapping="Wrap"
+                                           Text="• 结论只分三种：官方原版 / 文件已修改 / 无法验证。「无法验证」只表示目前无法证明是官方原版，不等于恶意程序"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" VerticalAlignment="Top" Style="{StaticResource FlCard}" Padding="18,16" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Text="更新安全" Style="{StaticResource FlSection}"/>
+                            <TextBlock Style="{StaticResource FlHint}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="应用内更新只接受 Mandydavi 私钥签名的清单：清单缺少签名、签名无效、sha256 不是 64 位十六进制或包大小异常，一律拒绝更新；下载后先比大小与 SHA-256，再在独立进程里解包（拒绝路径穿越与异常体积）并替换，新版本启动失败会自动回滚。"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
                 <!-- 关于 -->
                 <Grid x:Name="SecAbout" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -361,7 +409,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="开源许可" Style="{StaticResource FlLabel}"/>
-                                    <TextBlock Grid.Column="1" Text="Apache-2.0" FontWeight="SemiBold"/>
+                                    <TextBlock Grid.Column="1" Text="MIT" FontWeight="SemiBold"/>
                                 </Grid>
                             </Border>
                             <Border Style="{StaticResource RowLast}">

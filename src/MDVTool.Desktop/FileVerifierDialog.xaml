@@ -1,0 +1,120 @@
+<Window x:Class="MDVTool.FileVerifierDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:MDVTool.Controls"
+        Title="文件验证器" Width="700" Height="660"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
+        FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13"
+        Foreground="{DynamicResource FlText}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Border Background="{DynamicResource FlWindowBg}" CornerRadius="8" Margin="22"
+            BorderBrush="{DynamicResource FlBorder}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="22" ShadowDepth="5" Opacity="0.20" Color="#000000"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题 -->
+            <Grid Grid.Row="0" Height="52" Background="Transparent" MouseLeftButtonDown="Header_Drag">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+                    <ctrl:VectorIcon Kind="shield" Width="16" Height="16" Foreground="{DynamicResource FlAccent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="文件验证器" FontSize="15" FontWeight="SemiBold"/>
+                </StackPanel>
+                <Button Style="{StaticResource FlWinCloseBtn}" Width="42" Height="36" HorizontalAlignment="Right"
+                        VerticalAlignment="Center" Margin="0,0,8,0" Click="Close_Click" ToolTip="关闭">
+                    <Path Data="M0 0 L10 10 M10 0 L0 10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.3"/>
+                </Button>
+            </Grid>
+
+            <!-- 主体 -->
+            <ScrollViewer Grid.Row="1" Margin="20,0,20,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock Text="验证 MDV Tool 安装包或其他发布文件是否为官方原版：用内置公钥验证发布清单签名，再比对文件大小与 SHA-256。"
+                               Style="{StaticResource FlHint}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                    <!-- 待验证文件 -->
+                    <Border x:Name="DropCard" Style="{StaticResource FlCard}" Padding="14,12" AllowDrop="True"
+                            DragOver="DropCard_DragOver" Drop="DropCard_Drop" Background="{DynamicResource FlSurface}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource FlAccentSoft}"
+                                        Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <ctrl:VectorIcon Kind="file" Width="18" Height="18" Foreground="{DynamicResource FlAccent}"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" MaxWidth="440">
+                                    <TextBlock x:Name="FileText" Text="把需要验证的文件拖到这里" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="FileSub" Text="支持 EXE / ZIP / 安装包（MSI、7z、RAR 等）" Style="{StaticResource FlHint}" Margin="0,3,0,0"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <Button Style="{StaticResource FlBtnSecondary}" Height="32" Content="选择文件…"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,0,0" Click="SelectFile_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 清单来源 + 验证 -->
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="发布清单" Style="{StaticResource FlLabel}"/>
+                            <TextBlock x:Name="ManifestText" Text="GitHub 最新稳定版 release-manifest.json" Style="{StaticResource FlHint}"
+                                       Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource FlBtnSubtle}" Height="32" Content="换成本地清单…" Margin="10,0,6,0" Click="PickManifest_Click"/>
+                        <Button x:Name="VerifyBtn" Grid.Column="2" Style="{StaticResource FlBtnPrimary}" Height="32" Padding="18,0" Content="开始验证" Click="Verify_Click"/>
+                    </Grid>
+
+                    <!-- 结果 -->
+                    <Border x:Name="ResultCard" Style="{StaticResource FlCard}" Padding="14,12" Margin="0,12,0,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ctrl:VectorIcon x:Name="VerdictIcon" Kind="shield" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="VerdictText" Text="—" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Border x:Name="VersionBadge" HorizontalAlignment="Right" Style="{StaticResource FlBadge}" Visibility="Collapsed">
+                                    <TextBlock x:Name="VersionBadgeText" Text="" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource FlText2}"/>
+                                </Border>
+                            </Grid>
+                            <TextBlock x:Name="VerdictSummary" Text="" FontSize="12.5" Foreground="{DynamicResource FlText2}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap"/>
+                            <Border Height="1" Background="{DynamicResource FlBorder}" Margin="0,12,0,8"/>
+                            <StackPanel x:Name="LinesPanel"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 底部 -->
+            <Grid Grid.Row="2" Margin="20,12,20,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" x:Name="FootHint" Text="验证只依据 Mandydavi 的发布签名；无法验证不等于恶意程序，只表示目前无法证明是官方原版"
+                           Style="{StaticResource FlHint}" VerticalAlignment="Center" Margin="0,0,14,0" TextWrapping="Wrap"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="CopyBtn" Style="{StaticResource FlBtnSecondary}" Height="34" Content="复制结果"
+                            Margin="0,0,8,0" IsEnabled="False" Click="Copy_Click"/>
+                    <Button Style="{StaticResource FlBtnPrimary}" Height="34" Padding="22,0" Content="关闭" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

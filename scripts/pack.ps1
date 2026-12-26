@@ -135,33 +135,51 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $bundleZip = Join-Path $dist "MDVTool-$v-Bundle.zip"
 Compress-Archive -Path (Join-Path $bundle "*") -DestinationPath $bundleZip -CompressionLevel Optimal -Force
 
-Write-Host "Writing version.json and update zip..."
+Write-Host "Writing update zip, version.json and signed release manifest..."
 $mainPath = Join-Path $payload "MDV Tool.exe"
-$size = (Get-Item $mainPath).Length
-$sha = (Get-FileHash $mainPath -Algorithm SHA256).Hash.ToLowerInvariant()
-$setupName = "MDVTool-$v-Setup.exe"
-if ($Feed) { $updateUrl = $Feed.TrimEnd('/') + "/" + $setupName } else { $updateUrl = $setupName }
-$notes = if ($Note) { $Note } else { "MDV Tool $v" }
-$verObj = [ordered]@{
-    version = $v
-    date    = (Get-Date -Format "yyyy-MM-dd")
-    size    = $size
-    url     = $updateUrl
-    notes   = $notes
-    sha256  = $sha
-}
-$verJson = $verObj | ConvertTo-Json
-if (-not $utf8NoBom) { $utf8NoBom = New-Object System.Text.UTF8Encoding($false) }
-[IO.File]::WriteAllText((Join-Path $dist "version.json"), $verJson, $utf8NoBom)
 
+# 1) 更新包只放主程序与引擎（不放 version.json，避免清单里出现对自身的哈希）
 $upd = Join-Path $stage "update"
 New-Item -ItemType Directory -Force $upd | Out-Null
 Copy-Item $mainPath $upd -Force
 $engine = Join-Path $payload "aria2c.exe"
 if (Test-Path $engine) { Copy-Item $engine $upd -Force }
-Copy-Item (Join-Path $dist "version.json") $upd -Force
 $updZip = Join-Path $dist "MDVTool-$v-Update.zip"
 Compress-Archive -Path (Join-Path $upd "*") -DestinationPath $updZip -CompressionLevel Optimal -Force
+
+# 2) version.json 描述的是更新包本身：size / sha256 取 Update.zip
+$updSize = (Get-Item $updZip).Length
+$updSha = (Get-FileHash $updZip -Algorithm SHA256).Hash.ToLowerInvariant()
+$updName = "MDVTool-$v-Update.zip"
+if ($Feed) { $updateUrl = $Feed.TrimEnd('/') + "/" + $updName } else { $updateUrl = $updName }
+$notes = if ($Note) { $Note } else { "MDV Tool $v" }
+$verObj = [ordered]@{
+    version = $v
+    date    = (Get-Date -Format "yyyy-MM-dd")
+    size    = $updSize
+    url     = $updateUrl
+    notes   = $notes
+    sha256  = $updSha
+}
+if (-not $utf8NoBom) { $utf8NoBom = New-Object System.Text.UTF8Encoding($false) }
+$verPath = Join-Path $dist "version.json"
+[IO.File]::WriteAllText($verPath, ($verObj | ConvertTo-Json), $utf8NoBom)
+
+# 3) 有私钥就顺手给 version.json 签名（强制签名：没有 sig 的清单客户端会拒绝）
+$signScript = Join-Path $PSScriptRoot "sign-manifest.ps1"
+$defaultKey = Join-Path $env:USERPROFILE ".mdv\signing-key.pem"
+if ((Test-Path $signScript) -and (Test-Path $defaultKey)) {
+    & $signScript -Path $verPath | Out-Null
+    Write-Host "SIGNED   version.json"
+} else {
+    Write-Warning "没有签名私钥，version.json 未签名（客户端会拒绝此清单）"
+}
+
+# 4) 生成并签名官方发布清单（覆盖全部正式产物：SingleFile / Portable / Setup / Bundle / Update）
+$manifestScript = Join-Path $PSScriptRoot "release-manifest.ps1"
+if (Test-Path $manifestScript) {
+    & $manifestScript -Version $v -Dist $dist
+}
 
 if ($PushTo) { Push-Files $v }
 
@@ -169,7 +187,7 @@ try { [IO.Directory]::Delete($stage, $true) } catch { }
 
 Write-Host ""
 Write-Host "DONE  version $v  ->  $dist"
-Get-ChildItem $dist -File | Where-Object { $_.Name -like "*$v*" -or $_.Name -eq "version.json" } |
+Get-ChildItem $dist -File | Where-Object { $_.Name -like "*$v*" -or $_.Name -in @("version.json", "release-manifest.json") } |
     ForEach-Object { Write-Host ("  {0,-42} {1,10:N0} bytes" -f $_.Name, $_.Length) }
 Write-Host ""
 Write-Host "Push to a share / USB / intranet folder with:"

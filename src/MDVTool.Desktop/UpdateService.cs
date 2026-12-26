@@ -18,10 +18,10 @@ public sealed class UpdateInfo
     public string Url { get; set; } = "";
     public string Notes { get; set; } = "";
 
-    /// <summary>更新包 SHA-256（可选）；应用内更新时用来校验下载是否完整</summary>
+    /// <summary>更新包 SHA-256（必填，64 位十六进制）；应用内更新时用来校验下载是否完整</summary>
     public string Sha256 { get; set; } = "";
 
-    /// <summary>清单签名（base64，ECDSA P-256 / SHA-256）；为空表示该清单未签名</summary>
+    /// <summary>清单签名（base64，ECDSA P-256 / SHA-256）；为空或验签失败一律拒绝更新</summary>
     public string Signature { get; set; } = "";
 
     /// <summary>清单里原样的 url（签名是对原样字段做的，不能用补全后的路径）</summary>
@@ -235,29 +235,43 @@ public static class UpdateService
     // ==================================================================
     // 清单签名：ECDSA P-256 / SHA-256
     // 签名对象是清单里的原始字段 "version|url|sha256|size"，签名私钥不进仓库。
-    // 规则：清单带 sig 就必须验签通过，否则丢整条更新（fail-closed）；
-    //       不带 sig 视为旧格式，暂时放行（后续版本会改成必须签名）。
+    // 规则（fail-closed）：清单必须带 sig 且验签通过，否则整条更新直接丢弃；
+    // 不再接受未签名的旧格式清单，也不允许验签失败后降级为只比 SHA-256。
     // ==================================================================
     private const string ManifestPublicKey = @"-----BEGIN PUBLIC KEY-----
 MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEyJ8b/UF2zDAmD/DSBPJqXeqold7s
 aLbK6EZtTAUc8+v64S5vVkho8g+UCg/n1UVp4RweCYBLZlnkqs4KFW7Ykw==
 -----END PUBLIC KEY-----";
 
+    /// <summary>更新包体积上限（300 MB）：防止被塞入超大文件拖垮磁盘</summary>
+    public const long MaxPackageBytes = 300L * 1024 * 1024;
+
+    /// <summary>64 位十六进制 SHA-256 校验</summary>
+    public static bool IsSha256Hex(string? s)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return false;
+        var t = s.Trim();
+        return t.Length == 64 && t.All(Uri.IsHexDigit);
+    }
+
     /// <summary>签名明文（与 scripts\sign-manifest.ps1 里的拼法必须一致）</summary>
     public static string SignedPayload(UpdateInfo i) =>
         $"{i.Version}|{i.RawUrl}|{i.Sha256.ToLowerInvariant()}|{i.Size}";
 
-    private static bool VerifySignature(UpdateInfo info)
+    /// <summary>
+    /// 用内置公钥验证一段明文与 ECDSA P-256 签名（base64，DER 格式）。
+    /// 更新清单与发布清单（release-manifest.json）共用这把钥匙。
+    /// </summary>
+    public static bool VerifyDetached(string payload, string? signatureBase64)
     {
-        if (string.IsNullOrWhiteSpace(info.Signature)) return true;   // 旧清单：未签名
-
+        if (string.IsNullOrWhiteSpace(signatureBase64)) return false;
         try
         {
             using var ecdsa = System.Security.Cryptography.ECDsa.Create();
             ecdsa.ImportFromPem(ManifestPublicKey);
-            var data = System.Text.Encoding.UTF8.GetBytes(SignedPayload(info));
-            var sig = Convert.FromBase64String(info.Signature.Trim());
-
+            var data = System.Text.Encoding.UTF8.GetBytes(payload ?? "");
+            var sig = Convert.FromBase64String(signatureBase64.Trim());
+            if (sig.Length == 0) return false;
             // openssl 产出的签名是 DER（RFC3279）序列，.NET 默认按 IEEE-P1363 验，必须显式指定
             return ecdsa.VerifyData(data, sig,
                 System.Security.Cryptography.HashAlgorithmName.SHA256,
@@ -267,6 +281,22 @@ aLbK6EZtTAUc8+v64S5vVkho8g+UCg/n1UVp4RweCYBLZlnkqs4KFW7Ykw==
         {
             return false;
         }
+    }
+
+    private static bool VerifySignature(UpdateInfo info)
+    {
+        if (string.IsNullOrWhiteSpace(info.Signature))
+        {
+            LastError = "更新清单缺少签名，已拒绝（正式版只接受 Mandydavi 签名的清单）";
+            return false;
+        }
+
+        if (!VerifyDetached(SignedPayload(info), info.Signature))
+        {
+            LastError = "更新清单签名校验失败，已丢弃（可能被篡改）";
+            return false;
+        }
+        return true;
     }
 
     private static UpdateInfo? Parse(string json)    {
@@ -281,6 +311,26 @@ aLbK6EZtTAUc8+v64S5vVkho8g+UCg/n1UVp4RweCYBLZlnkqs4KFW7Ykw==
             if (ver.Length == 0) return null;
             if (!Version.TryParse(ver.TrimStart('v', 'V'), out var remote)) return null;
 
+            // 清单必填字段校验：sha256 必须是 64 位十六进制、size 必须在合理范围、url 不能为空
+            var sha = root.TryGetProperty("sha256", out var h) ? (h.GetString() ?? "") : "";
+            if (!IsSha256Hex(sha))
+            {
+                LastError = "更新清单缺少合法的 sha256（需要 64 位十六进制），已拒绝";
+                return null;
+            }
+            long size = root.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
+            if (size <= 0 || size > MaxPackageBytes)
+            {
+                LastError = "更新清单里的 size 不合法或超出上限，已拒绝";
+                return null;
+            }
+            var rawUrl = root.TryGetProperty("url", out var u) ? (u.GetString() ?? "") : "";
+            if (string.IsNullOrWhiteSpace(rawUrl))
+            {
+                LastError = "更新清单缺少下载地址 url，已拒绝";
+                return null;
+            }
+
             // 只比 Major.Minor.Build，避免 2.3.0 与 2.3.0.0 被当成不同版本
             var a = new Version(remote.Major, remote.Minor, Math.Max(0, remote.Build));
             var b = new Version(Current.Major, Current.Minor, Math.Max(0, Current.Build));
@@ -290,11 +340,11 @@ aLbK6EZtTAUc8+v64S5vVkho8g+UCg/n1UVp4RweCYBLZlnkqs4KFW7Ykw==
             {
                 Version = ver,
                 Date = root.TryGetProperty("date", out var d) ? (d.GetString() ?? "") : "",
-                Size = root.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0,
-                Url = root.TryGetProperty("url", out var u) ? (u.GetString() ?? "") : "",
-                RawUrl = root.TryGetProperty("url", out var ru) ? (ru.GetString() ?? "") : "",
+                Size = size,
+                Url = rawUrl,
+                RawUrl = rawUrl,
                 Notes = root.TryGetProperty("notes", out var n) ? (n.GetString() ?? "") : "",
-                Sha256 = root.TryGetProperty("sha256", out var h) ? (h.GetString() ?? "") : "",
+                Sha256 = sha.Trim().ToLowerInvariant(),
                 Signature = root.TryGetProperty("sig", out var g) ? (g.GetString() ?? "") : "",
             };
         }

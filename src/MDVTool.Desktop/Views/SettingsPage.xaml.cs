@@ -82,7 +82,14 @@ public partial class SettingsPage : UserControl
         SecNetwork.Visibility = key == "network" ? Visibility.Visible : Visibility.Collapsed;
         SecPerf.Visibility = key == "perf" ? Visibility.Visible : Visibility.Collapsed;
         SecInteg.Visibility = key == "integ" ? Visibility.Visible : Visibility.Collapsed;
+        SecSecurity.Visibility = key == "security" ? Visibility.Visible : Visibility.Collapsed;
         SecAbout.Visibility = key == "about" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OpenVerifier_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new FileVerifierDialog { Owner = Window.GetWindow(this) };
+        dlg.ShowDialog();
     }
 
     // ==================================================================

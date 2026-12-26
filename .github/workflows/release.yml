@@ -1,14 +1,15 @@
-# 打 tag 自动构建并发布到 GitHub Releases
+# 打 tag 自动构建并发布到 GitHub Releases（统一流水线）
 #
-# 用法：git tag v1.0.0 && git push origin v1.0.0
+# 用法：git tag v2.1.3 && git push origin v2.1.3
 #
-# 产出三个东西：
-#   1. MDVTool-x.y.z.exe   单文件，双击即用
-#   2. MDVTool-x.y.z.zip   绿色版，解压即用（含 README / LICENSE）
-#   3. SHA-256 写进 Release 正文
+# 流程：
+#   1. CI 用 scripts/pack.ps1 构建全部正式产物（SingleFile / Portable / Setup / Bundle / Update）
+#      并生成 release-manifest.json（列出每个产物的名字 / 类型 / 大小 / SHA-256）
+#   2. CI 上传全部产物 + 未签名的 release-manifest.json + version.json
+#   3. 维护者在本机运行 scripts/sign-release.ps1 完成签名并覆盖上传（私钥不进 CI）
+#      客户端与文件验证器只接受签名后的清单，未签名清单一律拒绝
 #
-# 构建完成后记得把 version.json 的 version / size / notes 改成新版本并提交，
-# 客户端下次启动才会看到「新版本可用」。
+# 注意：CI 不持有私钥；正式发布必须再跑一次 sign-release.ps1，否则应用内更新与文件验证器会拒绝。
 
 name: release
 
@@ -31,39 +32,45 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: 发布单文件
-        run: >
-          dotnet publish src/MDVTool.Desktop/MDVTool.csproj
-          -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true
-          -o out
-
-      - name: 重命名产物并算哈希
+      - name: 计算版本号
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}".TrimStart('v')
-          $src = "out/MDVTool.exe"
-          $dst = "out/MDVTool-$tag.exe"
-          Move-Item $src $dst
-          $size = (Get-Item $dst).Length
-          $hash = (Get-FileHash $dst -Algorithm SHA256).Hash.ToLower()
-          "asset=$dst" >> $env:GITHUB_ENV
-          "size=$size" >> $env:GITHUB_ENV
-          "sha=$hash" >> $env:GITHUB_ENV
-          Write-Host "大小: $size"
-          Write-Host "SHA256: $hash"
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          "version=$v" >> $env:GITHUB_ENV
+          Write-Host "版本: $v"
 
-      - name: 打包绿色版 ZIP
+      - name: 准备 aria2c（离线引擎）
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}".TrimStart('v')
-          New-Item -ItemType Directory -Path pkg -Force | Out-Null
-          Copy-Item "out/MDVTool-$tag.exe" pkg/
-          Copy-Item README.md, LICENSE pkg/
-          Compress-Archive -Path "pkg/*" -DestinationPath "out/MDVTool-$tag.zip" -Force
-          "zipfile=out/MDVTool-$tag.zip" >> $env:GITHUB_ENV
+          $url = "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip"
+          Invoke-WebRequest -Uri $url -OutFile "$env:RUNNER_TEMP\aria2.zip"
+          Expand-Archive "$env:RUNNER_TEMP\aria2.zip" "$env:RUNNER_TEMP\aria2" -Force
+          $exe = Get-ChildItem "$env:RUNNER_TEMP\aria2" -Recurse -Filter aria2c.exe | Select-Object -First 1
+          if (-not $exe) { throw "aria2 压缩包里没有 aria2c.exe" }
+          New-Item -ItemType Directory -Force bin | Out-Null
+          Copy-Item $exe.FullName "bin\aria2c.exe" -Force
+          Write-Host ("aria2c: " + (Get-Item "bin\aria2c.exe").Length + " bytes")
+
+      - name: 打包全部发布产物
+        shell: pwsh
+        run: |
+          ./scripts/pack.ps1 -Note "MDV Tool ${{ github.ref_name }}"
+
+      - name: 校验发布清单结构
+        shell: pwsh
+        run: |
+          $path = "dist/release-manifest.json"
+          if (-not (Test-Path $path)) { throw "没有生成 release-manifest.json" }
+          $m = Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($m.version -ne "${{ env.version }}") { throw "清单版本不符: $($m.version)" }
+          if (-not $m.artifacts -or $m.artifacts.Count -lt 5) { throw "清单产物数不足: $($m.artifacts.Count)" }
+          foreach ($a in $m.artifacts) {
+            $f = "dist/$($a.name)"
+            if (-not (Test-Path $f)) { throw "清单里的产物不存在: $($a.name)" }
+            if ((Get-Item $f).Length -ne $a.size) { throw "清单大小不符: $($a.name)" }
+            if (((Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant()) -ne $a.sha256) { throw "清单哈希不符: $($a.name)" }
+          }
+          Write-Host ("产物 {0} 个；签名：{1}" -f $m.artifacts.Count, $(if ($m.sig) { "已签" } else { "未签（等待维护者运行 sign-release.ps1）" }))
 
       - name: 创建 Release
         uses: softprops/action-gh-release@v2
@@ -71,15 +78,27 @@ jobs:
           prerelease: false
           make_latest: true
           files: |
-            ${{ env.asset }}
-            ${{ env.zipfile }}
+            dist/MDVTool-${{ env.version }}-SingleFile.exe
+            dist/MDVTool-${{ env.version }}-Portable.zip
+            dist/MDVTool-${{ env.version }}-Setup.exe
+            dist/MDVTool-${{ env.version }}-Bundle.zip
+            dist/MDVTool-${{ env.version }}-Update.zip
+            dist/release-manifest.json
+            dist/version.json
           body: |
+            **MDV Tool ${{ env.version }}**
+
+            下载后可以在软件里验证是否为官方原版：**设置 → 安全与验证 → 文件验证器**（核对发布清单签名、SHA-256、文件大小与 Windows 数字签名）。
+
             **下载方式**
 
-            - `MDVTool-${{ github.ref_name }}.zip` —— 绿色版，解压即用（推荐）
-            - `${{ env.asset }}` —— 单文件，双击即用
+            - `MDVTool-${{ env.version }}-SingleFile.exe` —— 单文件，双击即用
+            - `MDVTool-${{ env.version }}-Portable.zip` —— 绿色版，解压即用
+            - `MDVTool-${{ env.version }}-Setup.exe` —— 安装向导版（离线全量包）
+            - `MDVTool-${{ env.version }}-Update.zip` —— 覆盖包，旧版本的应用内更新会直接下这个
+            - `MDVTool-${{ env.version }}-Bundle.zip` —— 内网分发合集
+            - `release-manifest.json` —— 官方发布清单（所有产物的 SHA-256 与大小，由维护者私钥签名）
 
             仅支持 Windows 10 / 11（64 位），无需安装 .NET 运行时。
 
-            SHA-256：`${{ env.sha }}`
-            大小：`${{ env.size }}` 字节
+            > 发布清单由维护者在本机签名后覆盖上传；未签名的清单会被客户端与文件验证器拒绝。

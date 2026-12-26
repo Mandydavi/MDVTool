@@ -83,7 +83,8 @@
 - Fluent 2.0 界面：深浅主题跟随系统、四套品牌配色、可折叠侧栏、7 个常驻页面
 - 托盘常驻 + Fluent 托盘右键菜单、关闭行为三选一、下载完成通知
 - 历史与统计（按天分组、完成数 / 累计体积 / 完成率）、队列多选批量操作
-- 应用内自动更新：验签、备份、失败自动回滚
+- 应用内自动更新：强制验签、备份、失败自动回滚
+- 发布验证：设置 → 安全与验证 → 文件验证器，核对发布清单签名 / SHA-256 / 文件大小 / Windows 数字签名
 
 ## 里面发生了什么
 
@@ -142,6 +143,22 @@ flowchart LR
 - 不内置、不分发任何模型文件，只提供下载能力
 - 不上传你的下载记录、文件内容或任何使用数据
 - 没有付费版、没有功能限制、没有每日次数
+
+## 发布验证与安全
+
+MDV Tool 的发布信任分三层，各自解决不同问题，不能互相替代：
+
+| 机制 | 解决什么 | 现状 |
+|:---|:---|:---|
+| **SHA-256 + 文件大小** | 文件是否与发布时逐字节一致 | 已启用：每个产物都记在发布清单里 |
+| **ECDSA P-256 发布签名** | 是不是 Mandydavi 发布的 | 已启用：更新清单与发布清单都必须验签，缺签名直接拒绝 |
+| **Windows Authenticode** | Windows 是否认可发布者身份 | 预留：尚未购买代码签名证书，验证器如实显示「未签名」 |
+
+- **官方发布清单 `release-manifest.json`**：每个版本列出全部正式产物（SingleFile / Portable / Setup / Bundle / Update）的名字、类型、大小与 SHA-256，签名对象是整份清单（`MDV-RELEASE-MANIFEST-V1` 开头的确定性文本），私钥只在发版机器上
+- **文件验证器**（设置 → 安全与验证）：拖入任意 EXE / ZIP / 安装包，读取 GitHub 最新稳定版清单，给出三种结论——**官方原版** / **文件已修改** / **无法验证**；「无法验证」只表示无法证明是官方原版，不等于恶意程序
+- **更新只认签名清单**：`version.json` 必须带有效签名，`sha256` 必须是 64 位十六进制，`size` 有上限；任何一项不满足就拒绝更新，不会降级成「只比 SHA-256」
+- **安全解包**：更新包解压时拒绝路径穿越（`..`、绝对路径、盘符）、NTFS 数据流、`.lnk` 等诱导执行的文件，并限制条目数与解压体积
+- **回滚兜底**：覆盖前整目录备份；新版本 30 秒内没写健康标记就自动回滚
 
 ## 更新日志
 
@@ -273,7 +290,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1
 | `src/MDVTool.Pack/` | 打包器与安装向导（SetupWizard） |
 | `src/MDVTool.Setup/` | 早期独立安装器（已不再随发布包分发） |
 | `extensions/BrowserExtension/` | 浏览器嗅探扩展 |
-| `scripts/` | 打包、发版、清单签名脚本 |
+| `scripts/` | 打包（`pack.ps1`）、发布清单（`release-manifest.ps1`）、签名（`sign-manifest.ps1` / `sign-release.ps1`） |
 | `bin/` | 运行所需二进制（aria2c） |
 | `dist/` | 发布产物 |
 | `docs/` | 文档、设计参考、截图 |
@@ -288,7 +305,7 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1
 
 1. **检查**：启动 10 秒后静默检查（之后每 2 小时一次）。先读仓库的 `releases.atom` 拿最新 tag，再取该 tag 下的 `version.json` —— 用 tag 地址而不是分支地址，是为了绕开 jsDelivr 对 `@main` 最长 12 小时的缓存；取不到会自动回退到 jsDelivr 分支、raw.githubusercontent 和 gcore 镜像。
 2. **提示**：版本更高就在状态条挂一个「x.x.x 可用」，点它就是开始下载，不跳浏览器。
-3. **校验**：下载 `url` 指向的 `.zip` 覆盖包后，先比 `size` 与 `sha256`，再验清单自身签名。签名对象是 `version|url|sha256|size` 这四个原始字段，公钥内置在客户端（`UpdateService.ManifestPublicKey`），私钥只在发版机器上（`%USERPROFILE%\.mdv\signing-key.pem`）——即使更新服务器被攻破，没有私钥也签不出能过校验的清单。**任何一项校验失败都直接丢弃，不装。**
+3. **校验**：清单必须带 `sig` 且验签通过，`sha256` 必须是 64 位十六进制、`size` 在合理范围；下载 `url` 指向的 `.zip` 覆盖包后，再比 `size` 与 `sha256`。签名对象是 `version|url|sha256|size` 这四个原始字段，公钥内置在客户端（`UpdateService.ManifestPublicKey`），私钥只在发版机器上（`%USERPROFILE%\.mdv\signing-key.pem`）——即使更新服务器被攻破，没有私钥也签不出能过校验的清单。**任何一项校验失败都直接丢弃，不装；验签失败不会降级为只比 SHA-256。**
 4. **替换**：主程序把自身复制成临时更新器（`%TEMP%\mdvupd-*`）并退出；更新器等旧进程结束后，先把安装目录整份备份到 `%LOCALAPPDATA%\MDV\Update\backup-*`，再覆盖文件、启动新版本。
 5. **确认 / 回滚**：新版本界面显示出来后写 `.mdv-health`，更新进程收到标记才删备份；30 秒内没标记或新进程提前退出，就把备份覆盖回去并重新拉起旧版本。
 
@@ -301,12 +318,27 @@ powershell -ExecutionPolicy Bypass -File scripts\sign-manifest.ps1 -Path version
 ### 发版
 
 ```
-git tag v2.1.2 && git push origin v2.1.2
+git tag v2.1.3 && git push origin v2.1.3
 ```
 
-GitHub Actions 会编译、重命名成 `MDVTool-2.1.2.exe` / `.zip`、算 SHA-256 并建 Release。
+1. GitHub Actions 跑 `scripts/pack.ps1` 构建全部产物（SingleFile / Portable / Setup / Bundle / Update）并生成 `release-manifest.json`，上传到 Release（此时清单未签名）
+2. 本机执行签名（私钥不进 CI）：
 
-发完版记得：把 `version.json` 的 `version` / `size` / `sha256` / `url` 改成新版本（`size` 与 `sha256` 是 `MDVTool-x.y.z-Update.zip` 的，`url` 指向该 tag 下的 `MDVTool-x.y.z-Update.zip`），重新签名后提交 —— 客户端下次检查才会看到更新。
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts\sign-release.ps1 -Tag v2.1.3
+   ```
+
+   它会从 Release 下载未签名清单 → 签名后覆盖上传 → 由清单里的 Update.zip 生成并签名 `version.json`（`url` 指向该 tag 的 `MDVTool-x.y.z-Update.zip`）→ 写回仓库根目录
+3. 提交并推送 `version.json` —— 客户端下次检查才会看到更新
+
+安全约束：清单缺少签名、签名无效、`sha256` 不是 64 位十六进制、包体积异常，客户端一律拒绝；验签失败不会降级为只比 SHA-256。
+
+需要重签某份清单时：
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\sign-manifest.ps1 -Path version.json
+powershell -ExecutionPolicy Bypass -File scripts\release-manifest.ps1 -Version 2.1.3 -Dist dist
+```
 
 </details>
 
