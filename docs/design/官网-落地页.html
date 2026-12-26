@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDV Tool · 下载更快，模型更整齐</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+  :root{
+    --bg:#f7f5f0; --panel:#fff; --ink:#1c2230; --muted:#5d6878; --faint:#8a94a4;
+    --line:#e7e3db; --line2:#efece5;
+    --navy:#22314e; --navy2:#2b3a5c; --navy-soft:#eef1f7;
+    --gold:#b08d57; --gold-soft:#f6efe3;
+    --green:#2f7d5b; --green-soft:#e9f4ee;
+    --violet:#6b5bd0; --violet-soft:#efeafc;
+    --cyan:#217a8a; --cyan-soft:#e6f4f6;
+    --amber:#a9761c; --amber-soft:#faf1e0;
+    --shadow:0 30px 70px rgba(40,50,70,.14);
+    --shadow-sm:0 10px 30px rgba(40,50,70,.08);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.65}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .i{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .i.sm{width:16px;height:16px}.i.lg{width:24px;height:24px}.i.xl{width:30px;height:30px}
+  .eyebrow{font-size:12.5px;font-weight:700;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+  .muted{color:var(--muted)}
+
+  /* ===== 导航 ===== */
+  nav{position:sticky;top:0;z-index:50;background:rgba(247,245,240,.82);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line)}
+  .nav{height:72px;display:flex;align-items:center;gap:14px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:780;font-size:18px;letter-spacing:.4px}
+  .logo{width:38px;height:38px;border-radius:11px;object-fit:cover;display:block;flex:0 0 auto;background:#fff;box-shadow:0 4px 14px rgba(34,49,78,.18);border:1px solid var(--line)}
+  .navlinks{display:flex;gap:26px;margin-left:28px;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .navlinks a:hover{color:var(--ink)}
+  .nav .spacer{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 14px/1 inherit;cursor:pointer;transition:.16s;white-space:nowrap}
+  .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+  .btn.navy{background:linear-gradient(135deg,#2b3a5c,#22314e);border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(34,49,78,.26)}
+  .btn.ghost{background:transparent;border-color:var(--line)}
+  .btn.sm{height:38px;padding:0 15px;font-size:13px;border-radius:10px}
+  .btn.gold{background:linear-gradient(135deg,#c19a5f,#a9824b);border-color:transparent;color:#fff}
+
+  /* ===== Hero ===== */
+  .hero{position:relative;overflow:hidden;padding:76px 0 64px}
+  .hero::before{content:"";position:absolute;inset:-20% -10% auto -10%;height:640px;
+    background:radial-gradient(680px 380px at 22% 10%,rgba(176,141,87,.14),transparent 60%),
+               radial-gradient(760px 420px at 82% 0%,rgba(34,49,78,.10),transparent 60%);pointer-events:none}
+  .hero-grid{position:relative;display:grid;grid-template-columns:1.02fr .98fr;gap:56px;align-items:center}
+  .hero h1{font-size:clamp(34px,4.4vw,56px);line-height:1.12;margin:16px 0 18px;letter-spacing:-.5px;font-weight:800}
+  .hero h1 em{font-style:normal;color:var(--gold)}
+  .hero p.lead{font-size:18px;color:var(--muted);max-width:520px;margin:0 0 28px}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  .hero-trust{display:flex;gap:20px;flex-wrap:wrap;color:var(--faint);font-size:13.5px;font-weight:600}
+  .hero-trust span{display:inline-flex;align-items:center;gap:7px}
+  .hero-trust .i{color:var(--green)}
+
+  /* Hero 预览窗 */
+  .preview{position:relative}
+  .window{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;transform:rotate(-1.2deg)}
+  .win-bar{height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line2);background:#fbfaf7}
+  .win-bar b{width:10px;height:10px;border-radius:50%;background:#e2ddd3}
+  .win-bar b:nth-child(2){background:#e9e3d7}.win-bar b:nth-child(3){background:#eee8dd}
+  .win-bar .t{margin-left:10px;font-size:12px;font-weight:700;color:var(--muted)}
+  .win-body{display:flex;height:340px}
+  .mini-side{width:132px;background:#fbfaf7;border-right:1px solid var(--line2);padding:12px 9px;display:flex;flex-direction:column;gap:5px}
+  .mini-side .g{font-size:9px;color:#a49c8c;font-weight:700;letter-spacing:1px;padding:6px 6px 3px}
+  .mini-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:8px;font-size:11px;font-weight:600;color:#5d6878}
+  .mini-item .i{width:13px;height:13px;color:#8c96a6}
+  .mini-item.on{background:var(--navy-soft);color:var(--navy)}
+  .mini-item.on .i{color:var(--navy)}
+  .mini-main{flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .mini-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750}
+  .mini-chip{margin-left:auto;font-size:10px;font-weight:700;background:var(--green-soft);color:var(--green);padding:3px 7px;border-radius:6px}
+  .mini-capture{display:flex;align-items:center;gap:7px;background:#faf9f6;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:11px;color:var(--faint)}
+  .mini-row{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:10px;padding:9px 10px}
+  .mini-tile{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .mini-tile .i{width:14px;height:14px}
+  .mini-name{font-size:11.5px;font-weight:650}
+  .mini-meta{font-size:9.5px;color:var(--faint);margin-top:2px}
+  .mini-bar{height:5px;border-radius:5px;background:#eeeae2;overflow:hidden;margin-top:5px;width:120px}
+  .mini-bar>i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#3a4a6a,#22314e)}
+  .mini-pct{margin-left:auto;font-size:11px;font-weight:750}
+  /* ===== 真实软件预览（照截图还原，浅色 + 蓝） ===== */
+  .rp{background:#fff;border:1px solid #e6e9f0;border-radius:14px;box-shadow:var(--shadow);overflow:hidden;transform:rotate(-1.2deg);font-size:10px;color:#1b2433}
+  .rp-title{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid #eef1f6;background:#fbfcfe;font-size:10.5px;font-weight:700}
+  .rp-logo{width:18px;height:18px;border-radius:5px;object-fit:cover;display:block;flex:0 0 auto;background:#fff;border:1px solid #e6e9f0}
+  .rp-ver{color:#8a94a4;font-weight:600;font-size:8.5px}
+  .rp-body{display:flex;height:322px}
+  .rp-side{width:122px;background:#fbfcfe;border-right:1px solid #eef1f6;padding:8px 7px;display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
+  .rp-grp{font-size:8px;color:#a7b0bf;font-weight:700;letter-spacing:.6px;padding:6px 6px 3px}
+  .rp-item{display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:7px;font-size:9.5px;font-weight:600;color:#5b687c}
+  .rp-item .i{width:12px;height:12px;color:#8a94a4}
+  .rp-item.on{background:#eef3ff;color:#2550c8}.rp-item.on .i{color:#2550c8}
+  .rp-cnt{margin-left:auto;font-size:8.5px;color:#a7b0bf;font-weight:700}
+  .rp-side-foot{margin-top:auto;display:flex;align-items:center;gap:6px;padding:7px;border:1px solid #e6e9f0;border-radius:7px;font-size:8.5px;color:#5b687c;background:#fff}
+  .rp-side-foot .i{width:11px;height:11px;color:#8a94a4}
+  .rp-main{flex:1;padding:9px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .rp-top{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:700}
+  .rp-chip{display:inline-flex;align-items:center;gap:4px;font-size:8px;font-weight:700;color:#1f9d55;background:#e9f7ef;padding:2px 6px;border-radius:5px}
+  .rp-chip .dot{width:5px;height:5px;border-radius:50%;background:#1f9d55}
+  .rp-sp{flex:1}
+  .rp-new{font-size:8.5px;font-weight:700;color:#fff;background:#2f6bff;padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .rp-heart{font-size:8.5px;color:#e2557f;font-weight:700;white-space:nowrap}
+  .rp-card{border:1px solid #e6e9f0;border-radius:9px;padding:8px;background:#fafbfe}
+  .rp-card-h{font-size:9.5px;font-weight:700}.rp-card-h span{font-weight:500;color:#98a4b6;font-size:8px;margin-left:5px}
+  .rp-input{margin-top:6px;height:24px;border:1px solid #e6e9f0;border-radius:6px;background:#fff;display:flex;align-items:center;padding:0 8px;font-size:8.5px;color:#a7b0bf}
+  .rp-input .rp-paste{margin-left:auto;color:#5b687c;font-weight:600}
+  .rp-card-a{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:7.8px;color:#6b7686;white-space:nowrap;overflow:hidden}
+  .rp-start{margin-left:auto;background:#2f6bff;color:#fff;font-weight:700;padding:4px 9px;border-radius:6px;font-size:8px;flex:0 0 auto}
+  .rp-stats{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #e6e9f0;border-radius:9px;overflow:hidden;background:#fff}
+  .rp-stat{padding:6px 7px;border-left:1px solid #eef1f6}.rp-stat:first-child{border-left:0}
+  .rp-stat .k{font-size:7.2px;color:#98a4b6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rp-stat .v{font-size:12.5px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+  .rp-stat .v small{font-size:7px;font-weight:600;color:#98a4b6}
+  .rp-tools{display:flex;align-items:center;gap:7px;font-size:7.8px;color:#6b7686;overflow:hidden;white-space:nowrap}
+  .rp-tools .on{color:#2f6bff;font-weight:700}
+  .rp-tools .rp-srch{display:inline-flex;align-items:center;gap:3px;border:1px solid #e6e9f0;border-radius:5px;padding:2px 6px;color:#a7b0bf}
+  .rp-tools .rp-srch .i{width:9px;height:9px}
+  .rp-list{display:flex;flex-direction:column;gap:4px;overflow:hidden}
+  .rp-row{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid #eef1f6;border-radius:7px;font-size:8.5px;background:#fff}
+  .rp-cb{width:8px;height:8px;border:1px solid #c7cdd6;border-radius:2px;flex:0 0 auto}
+  .rp-type{width:16px;height:16px;border-radius:5px;background:#eef3ff;color:#2550c8;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .rp-type .i{width:9px;height:9px}
+  .rp-name{flex:0 0 auto;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .rp-size{color:#98a4b6;flex:0 0 auto}
+  .rp-tag{color:#98a4b6;flex:0 0 auto;margin-left:auto;font-size:7.6px}
+  .rp-badge{flex:0 0 auto;font-size:7.2px;font-weight:700;padding:2px 5px;border-radius:4px}
+  .rp-badge.done{background:#e9f7ef;color:#1f9d55}.rp-badge.stop{background:#fdf3e2;color:#b7791f}
+  .rp-acts{display:flex;gap:4px;color:#a7b0bf;flex:0 0 auto}
+  .rp-acts .i{width:10px;height:10px}
+  .rp-status{height:22px;border-top:1px solid #eef1f6;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:7.8px;color:#98a4b6;background:#fbfcfe}
+  .float-card{position:absolute;right:-14px;bottom:-18px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;align-items:center;gap:10px;transform:rotate(1deg)}
+  .float-card .ic{width:34px;height:34px;border-radius:10px;background:var(--gold-soft);color:var(--gold);display:flex;align-items:center;justify-content:center}
+  .float-card b{font-size:13px}.float-card .s{font-size:11px;color:var(--faint)}
+
+  /* ===== 数据条 ===== */
+  .stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff}
+  .stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .stat{padding:26px 22px;border-left:1px solid var(--line2)}
+  .stat:first-child{border-left:0}
+  .stat b{display:block;font-size:30px;font-weight:820;color:var(--navy);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:13px;color:var(--muted);font-weight:600}
+
+  /* ===== 区块 ===== */
+  section.pad{padding:84px 0}
+  .sec-head{text-align:center;max-width:640px;margin:0 auto 48px}
+  .sec-head h2{font-size:clamp(26px,3.2vw,38px);margin:12px 0 14px;letter-spacing:-.4px;font-weight:800}
+  .sec-head p{margin:0;color:var(--muted);font-size:16.5px}
+
+  .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .feat{border:1px solid var(--line);border-radius:var(--radius);background:#fff;padding:26px;transition:.18s}
+  .feat:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm);border-color:#d9d2c6}
+  .feat .fi{width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+  .feat h3{margin:0 0 8px;font-size:17px;font-weight:750}
+  .feat p{margin:0;color:var(--muted);font-size:14px}
+
+  /* 三页展示 */
+  .screens{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .screen{border:1px solid var(--line);border-radius:16px;background:#fff;overflow:hidden;box-shadow:var(--shadow-sm)}
+  .screen .cap{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line2);font-size:13.5px;font-weight:700}
+  .screen .cap .n{width:22px;height:22px;border-radius:7px;background:var(--navy);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+  .screen .sh{height:200px;padding:14px;background:#fbfaf7;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .sk{height:12px;border-radius:6px;background:#e9e5dc}
+  .sk.w60{width:60%}.sk.w40{width:40%}.sk.w80{width:80%}.sk.short{height:9px}
+  .sk.card{height:44px;background:#fff;border:1px solid var(--line2)}
+  .skrow{display:flex;gap:8px}.skrow>*{flex:1}
+
+  /* 图文两栏 */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+  .split.rev .txt{order:2}
+  .split h2{font-size:clamp(24px,2.8vw,32px);margin:10px 0 14px;font-weight:800;letter-spacing:-.3px}
+  .split p{color:var(--muted);font-size:15.5px;margin:0 0 20px}
+  .checks{display:flex;flex-direction:column;gap:12px}
+  .checks .ck{display:flex;align-items:center;gap:11px;font-size:15px;font-weight:600}
+  .checks .ck .i{color:var(--green)}
+  .mock{border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+  .mock .mh{padding:14px 16px;border-bottom:1px solid var(--line2);font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .mock .mb{padding:16px}
+  .mgrid2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .mm{border:1px solid var(--line2);border-radius:11px;overflow:hidden}
+  .mm .mt{height:56px;display:flex;align-items:center;justify-content:center;color:#8a94a4}
+  .mm .mt .i{width:20px;height:20px}
+  .mm .mn{padding:8px 9px;font-size:11px;font-weight:650}
+  .mm .ms{padding:0 9px 9px;font-size:10px;color:var(--faint)}
+
+  /* 深色安全区 */
+  .dark{background:linear-gradient(160deg,#1b2740,#22314e 60%,#1a2338);color:#e8edf6;overflow:hidden;position:relative}
+  .dark::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 80% 0%,rgba(176,141,87,.18),transparent 60%);pointer-events:none}
+  .dark .wrap{position:relative}
+  .dark .eyebrow{color:#d3b483}
+  .dark h2{font-size:clamp(26px,3.2vw,38px);margin:12px 0 14px;font-weight:800;color:#fff;letter-spacing:-.4px}
+  .dark p.lead{color:#aab6c9;max-width:560px;margin:0 auto}
+  .dark .feat{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+  .dark .feat h3{color:#fff}.dark .feat p{color:#a7b3c6}
+  .dark .feat .fi{background:rgba(255,255,255,.08);color:#e8d3ae}
+
+  /* 下载 CTA */
+  .dl{background:linear-gradient(135deg,#fbf7ee,#f6efe3);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .dl .wrap{display:flex;align-items:center;gap:30px;flex-wrap:wrap;padding:52px 24px}
+  .dl .ic{width:66px;height:66px;border-radius:18px;background:linear-gradient(135deg,#2b3a5c,#22314e);display:flex;align-items:center;justify-content:center;color:#fff;position:relative;flex:0 0 auto}
+  .dl .ic::after{content:"";position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+  .dl h2{margin:0 0 6px;font-size:26px;font-weight:800}
+  .dl .sub{color:var(--muted);font-size:14.5px}
+  .dl .acts{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+  .dl .os{font-size:12px;color:var(--faint);font-weight:600;margin-top:10px}
+
+  /* FAQ */
+  .faq{max-width:820px;margin:0 auto}
+  details{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px;overflow:hidden}
+  summary{list-style:none;cursor:pointer;padding:20px 22px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  summary::-webkit-details-marker{display:none}
+  summary .i{color:var(--gold);transition:.2s;flex:0 0 auto}
+  details[open] summary .i{transform:rotate(45deg)}
+  details .a{padding:0 22px 20px;color:var(--muted);font-size:15px}
+
+  /* Footer */
+  footer{background:#1b2740;color:#9aa6bb;padding:56px 0 26px}
+  .fgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:32px;margin-bottom:40px}
+  footer .brand{color:#fff}
+  footer .desc{margin-top:14px;font-size:13.5px;line-height:1.7;max-width:280px;color:#8b98ad}
+  footer h4{color:#fff;font-size:13px;font-weight:700;letter-spacing:.5px;margin:0 0 14px}
+  footer a{display:block;font-size:13.5px;color:#9aa6bb;padding:5px 0}
+  footer a:hover{color:#fff}
+  footer .base{border-top:1px solid rgba(255,255,255,.1);padding-top:22px;display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:#7d8a9f}
+  footer .base .spacer{flex:1}
+
+  @media (max-width:960px){
+    .hero-grid{grid-template-columns:1fr;gap:40px}
+    .preview{max-width:560px}
+    .feat-grid,.screens{grid-template-columns:1fr 1fr}
+    .split{grid-template-columns:1fr;gap:32px}.split.rev .txt{order:0}
+    .stats .wrap{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0}
+    .fgrid{grid-template-columns:1fr 1fr}
+    .navlinks{display:none}
+  }
+  @media (max-width:620px){
+    .feat-grid,.screens,.fgrid{grid-template-columns:1fr}
+    .stats .wrap{grid-template-columns:1fr 1fr}
+    .dl .acts{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s-down" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7 10.5 12 15.5l5-5M4.5 19.5h15"/></symbol>
+  <symbol id="s-cube" viewBox="0 0 24 24"><path d="M12 2.6 20.5 7.3v9.4L12 21.4 3.5 16.7V7.3z"/><path d="M3.5 7.3 12 12l8.5-4.7M12 12v9.4"/></symbol>
+  <symbol id="s-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 19 6"/></symbol>
+  <symbol id="s-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 14 4-4"/><circle cx="12" cy="14" r="1.5"/></symbol>
+  <symbol id="s-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></symbol>
+  <symbol id="s-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.4-7 9-4-1.6-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="s-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.2 6.2"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="s-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="s-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="s-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="s-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="s-zip" viewBox="0 0 24 24"><path d="M4 4h16v4H4zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></symbol>
+  <symbol id="s-image" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.4"/><circle cx="9" cy="9.5" r="1.6"/><path d="m20 15-5-5-8 8"/></symbol>
+  <symbol id="s-win" viewBox="0 0 24 24"><path d="M4 5.5 11 4.6V11H4zM12.5 4.4 20 3.4V11h-7.5zM4 12h7v6.9L4 18zM12.5 12H20v7.6l-7.5-1z"/></symbol>
+  <symbol id="s-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="s-spark" viewBox="0 0 24 24"><path d="M12 3l1.7 4.9L18.5 9.6l-4.8 1.7L12 16.2l-1.7-4.9L5.5 9.6l4.8-1.7z"/></symbol>
+  <symbol id="s-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.4 6h.01M3.4 12h.01M3.4 18h.01"/></symbol>
+  <symbol id="s-sliders" viewBox="0 0 24 24"><path d="M3 6h7M14 6h7M3 12h4M11 12h10M3 18h9M16 18h5"/><path d="M12 4v4M9 10v4M14 16v4"/></symbol>
+  <symbol id="s-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="s-play" viewBox="0 0 24 24"><path d="M8 5.5 18 12 8 18.5z"/></symbol>
+  <symbol id="s-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="s-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="s-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="s-clip" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></symbol>
+</svg>
+
+<nav>
+  <div class="wrap nav">
+    <div class="brand"><img class="logo" src="logo.png" alt="MDV Tool">MDV Tool</div>
+    <div class="navlinks">
+      <a href="#features">功能</a>
+      <a href="#screens">界面</a>
+      <a href="#models">模型管理</a>
+      <a href="#security">安全</a>
+      <a href="#faq">常见问题</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn sm ghost" href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener"><svg class="i sm"><use href="#s-globe"/></svg>GitHub</a>
+    <a class="btn sm navy" href="../../dist/MDVTool-1.3.0-Update.zip" download><svg class="i sm"><use href="#s-down"/></svg>下载</a>
+  </div>
+</nav>
+
+<!-- ===== Hero ===== -->
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="txt">
+      <span class="eyebrow">Windows 10 / 11 · 免费</span>
+      <h1>下载更快，<br><em>模型更整齐。</em></h1>
+      <p class="lead">一个工具管理所有下载与 AI 模型——多线程加速、断点续传、ComfyUI 模型自动归类、网页右键即下。</p>
+      <div class="hero-cta">
+        <a class="btn navy" href="../../dist/MDVTool-1.3.0-Update.zip" download><svg class="i sm"><use href="#s-win"/></svg>直接下载（浏览器）</a>
+        <a class="btn" href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener"><svg class="i sm"><use href="#s-globe"/></svg>前往 GitHub</a>
+      </div>
+      <div class="hero-trust">
+        <span><svg class="i sm"><use href="#s-check"/></svg>无广告 · 无捆绑</span>
+        <span><svg class="i sm"><use href="#s-check"/></svg>Apache-2.0 开源许可</span>
+        <span><svg class="i sm"><use href="#s-check"/></svg>签名安装包</span>
+      </div>
+    </div>
+    <div class="preview">
+      <div class="rp">
+        <div class="rp-title"><img class="rp-logo" src="logo.png" alt=""><b>MDV Tool</b><span class="rp-ver">v1.3.0</span></div>
+        <div class="rp-body">
+          <div class="rp-side">
+            <div class="rp-grp">工作</div>
+            <div class="rp-item on"><svg class="i"><use href="#s-list"/></svg>下载列表<span class="rp-cnt">29</span></div>
+            <div class="rp-item"><svg class="i"><use href="#s-cube"/></svg>模型库<span class="rp-cnt">29</span></div>
+            <div class="rp-item"><svg class="i"><use href="#s-radar"/></svg>资源嗅探</div>
+            <div class="rp-item"><svg class="i"><use href="#s-gauge"/></svg>队列与限速</div>
+            <div class="rp-grp">系统</div>
+            <div class="rp-item"><svg class="i"><use href="#s-sliders"/></svg>设置</div>
+            <div class="rp-item"><svg class="i"><use href="#s-refresh"/></svg>更新</div>
+            <div class="rp-side-foot"><svg class="i"><use href="#s-folder"/></svg>打开下载目录</div>
+          </div>
+          <div class="rp-main">
+            <div class="rp-top">下载列表<span class="rp-chip"><span class="dot"></span>引擎就绪 aria2c</span><span class="rp-sp"></span><span class="rp-new">＋ 新建下载</span><span class="rp-heart">♡ 支持作者</span></div>
+
+            <div class="rp-card">
+              <div class="rp-card-h">新建下载<span>粘贴链接、选择目录、开始下载</span></div>
+              <div class="rp-input"><svg class="i" style="width:10px;height:10px"><use href="#s-clip"/></svg>&nbsp;粘贴下载链接，或把 .torrent 拖进来<span class="rp-paste">粘贴　✕</span></div>
+              <div class="rp-card-a"><span>自动归类</span><span>保存至 E:\ComfyUI\Comfy…</span><span>选择 .torrent</span><span class="rp-start">开始下载</span></div>
+            </div>
+
+            <div class="rp-stats">
+              <div class="rp-stat"><div class="k">实时下载速度</div><div class="v">0.0<small> MB/s</small></div></div>
+              <div class="rp-stat"><div class="k">近 30 秒吞吐</div><div class="v" style="font-size:9px;font-weight:600;color:#98a4b6">峰值 —</div></div>
+              <div class="rp-stat"><div class="k">进行中 / 排队</div><div class="v">0<small> / 0</small></div></div>
+              <div class="rp-stat"><div class="k">今日累计</div><div class="v">164.9<small> GB</small></div></div>
+              <div class="rp-stat"><div class="k">完成率</div><div class="v">97<small>%</small></div></div>
+            </div>
+
+            <div class="rp-tools"><span class="on">全部 29</span><span>下载中 0</span><span>排队 0</span><span>已完成 29</span><span>异常 0</span><span class="rp-sp"></span><span class="rp-srch"><svg class="i"><use href="#s-search"/></svg>搜索文件名 / 来源</span><span>按添加时间</span><span>全选</span><span>＋ 添加任务</span></div>
+
+            <div class="rp-list">
+              <div class="rp-row"><span class="rp-cb"></span><span class="rp-type"><svg class="i"><use href="#s-cube"/></svg></span><span class="rp-name">flux1-dev.safetensors</span><span class="rp-size">未知</span><span class="rp-tag">model:diffusion…</span><span class="rp-badge stop">已停止</span><span class="rp-acts"><svg class="i"><use href="#s-folder"/></svg><svg class="i"><use href="#s-play"/></svg><svg class="i"><use href="#s-info"/></svg><svg class="i"><use href="#s-x"/></svg></span></div>
+              <div class="rp-row"><span class="rp-cb"></span><span class="rp-type" style="background:#f0ebfe;color:#7c5cf0"><svg class="i"><use href="#s-cube"/></svg></span><span class="rp-name">minimax_h3_latent_upscaler_3d_fp16.safetensors</span><span class="rp-size">658.6 MB</span><span class="rp-tag">model:latent_ups…</span><span class="rp-badge done">已完成</span><span class="rp-acts"><svg class="i"><use href="#s-folder"/></svg><svg class="i"><use href="#s-info"/></svg><svg class="i"><use href="#s-x"/></svg></span></div>
+              <div class="rp-row"><span class="rp-cb"></span><span class="rp-type" style="background:#e2f6f8;color:#0e9aa7"><svg class="i"><use href="#s-cube"/></svg></span><span class="rp-name">TaoMate-H3-3step.safetensors</span><span class="rp-size">1.2 GB</span><span class="rp-tag">minimax:h3加速</span><span class="rp-badge done">已完成</span><span class="rp-acts"><svg class="i"><use href="#s-folder"/></svg><svg class="i"><use href="#s-info"/></svg><svg class="i"><use href="#s-x"/></svg></span></div>
+              <div class="rp-row"><span class="rp-cb"></span><span class="rp-type" style="background:#e9f7ef;color:#1f9d55"><svg class="i"><use href="#s-cube"/></svg></span><span class="rp-name">taeh3.safetensors</span><span class="rp-size">21.7 MB</span><span class="rp-tag">model:vae_approx</span><span class="rp-badge done">已完成</span><span class="rp-acts"><svg class="i"><use href="#s-folder"/></svg><svg class="i"><use href="#s-info"/></svg><svg class="i"><use href="#s-x"/></svg></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="rp-status"><span>展开日志</span><span>不限速</span><span>检查更新</span><span>项目主页</span><span class="rp-sp"></span><span>0 进行中 · v1.3.0</span></div>
+      </div>
+      <div class="float-card">
+        <div class="ic"><svg class="i"><use href="#s-shield"/></svg></div>
+        <div><b>SHA-256 校验</b><div class="s">下载完成自动核对</div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 数据 ===== -->
+<div class="stats">
+  <div class="wrap">
+    <div class="stat"><b>24</b><span>分段线程（可调）</span></div>
+    <div class="stat"><b>5–8×</b><span>大文件提速</span></div>
+    <div class="stat"><b>64+</b><span>模型统一管理</span></div>
+    <div class="stat"><b>1 键</b><span>页面资源嗅探</span></div>
+  </div>
+</div>
+
+<!-- ===== 功能 ===== -->
+<section class="pad" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">核心功能</span>
+      <h2>该有的都有，还更顺手</h2>
+      <p>从「下得快」到「管得顺」，覆盖日常真正高频用到的每一件事。</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat"><div class="fi" style="background:var(--navy-soft);color:var(--navy)"><svg class="i lg"><use href="#s-bolt"/></svg></div><h3>多线程分段加速</h3><p>智能动态分段，空闲线程自动接管慢速区间，大文件明显更快。</p></div>
+      <div class="feat"><div class="fi" style="background:var(--green-soft);color:var(--green)"><svg class="i lg"><use href="#s-refresh"/></svg></div><h3>断点续传</h3><p>杀进程、断网、关机后准确恢复。ETag 校验 + 分片位图，不从头再来。</p></div>
+      <div class="feat"><div class="fi" style="background:var(--violet-soft);color:var(--violet)"><svg class="i lg"><use href="#s-cube"/></svg></div><h3>模型库 &amp; ComfyUI</h3><p>识别 .safetensors / .ckpt，自动归到 checkpoints、loras、vae 等目录。</p></div>
+      <div class="feat"><div class="fi" style="background:var(--cyan-soft);color:var(--cyan)"><svg class="i lg"><use href="#s-radar"/></svg></div><h3>页面资源嗅探</h3><p>粘贴页面 URL，解析 HLS / DASH 媒体直链，支持 AES 解密与清晰度选择。</p></div>
+      <div class="feat"><div class="fi" style="background:var(--amber-soft);color:var(--amber)"><svg class="i lg"><use href="#s-globe"/></svg></div><h3>浏览器右键即下</h3><p>扩展接管浏览器下载，右键「用 MDV 下载」，模型自动进对应目录。</p></div>
+      <div class="feat"><div class="fi" style="background:var(--navy-soft);color:var(--navy)"><svg class="i lg"><use href="#s-gauge"/></svg></div><h3>队列与限速</h3><p>命名队列、优先级、Token Bucket 全局/单任务限速，夜间自动不限速。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 三页展示 ===== -->
+<section class="pad" id="screens" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">界面</span>
+      <h2>三个页面，干净利落</h2>
+      <p>主界面、新建下载、下载详情——一眼就懂，没有多余层级。</p>
+    </div>
+    <div class="screens">
+      <div class="screen">
+        <div class="cap"><span class="n">1</span>主界面</div>
+        <div class="sh">
+          <div class="skrow"><div class="sk card"></div><div class="sk card"></div></div>
+          <div class="sk w80"></div>
+          <div class="sk card"></div>
+          <div class="sk card"></div>
+          <div class="sk w60 short"></div>
+        </div>
+      </div>
+      <div class="screen">
+        <div class="cap"><span class="n">2</span>新建下载</div>
+        <div class="sh">
+          <div class="sk w40 short"></div><div class="sk card" style="height:34px"></div>
+          <div class="sk w60 short"></div><div class="sk card" style="height:34px"></div>
+          <div class="sk w40 short"></div><div class="sk card" style="height:34px"></div>
+        </div>
+      </div>
+      <div class="screen">
+        <div class="cap"><span class="n">3</span>下载详情</div>
+        <div class="sh">
+          <div class="sk w60"></div>
+          <div class="sk" style="height:22px;background:linear-gradient(90deg,#c9d1e0,#e9edf3)"></div>
+          <div class="skrow"><div class="sk card" style="height:34px"></div><div class="sk card" style="height:34px"></div></div>
+          <div class="sk card"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 模型管理 ===== -->
+<section class="pad" id="models">
+  <div class="wrap split">
+    <div class="txt">
+      <span class="eyebrow">模型管理</span>
+      <h2>让 ComfyUI 模型井井有条</h2>
+      <p>下载的模型自动识别类型、归入对应目录，模型库按类别浏览，再也不用在文件夹里翻找。</p>
+      <div class="checks">
+        <div class="ck"><svg class="i"><use href="#s-check"/></svg>Checkpoint / LoRA / VAE / ControlNet 自动分类</div>
+        <div class="ck"><svg class="i"><use href="#s-check"/></svg>缩略图墙预览，一眼找到要用的模型</div>
+        <div class="ck"><svg class="i"><use href="#s-check"/></svg>与 E:\ComfyUI\models 目录实时同步</div>
+      </div>
+    </div>
+    <div class="mock">
+      <div class="mh"><svg class="i sm" style="color:var(--navy)"><use href="#s-cube"/></svg>模型库 · 64 个 · 42.6 GB</div>
+      <div class="mb">
+        <div class="mgrid2">
+          <div class="mm"><div class="mt" style="background:linear-gradient(135deg,#eef1f7,#f7f9fd)"><svg class="i"><use href="#s-cube"/></svg></div><div class="mn">flux1-dev</div><div class="ms">Checkpoint · 11.9 GB</div></div>
+          <div class="mm"><div class="mt" style="background:linear-gradient(135deg,#fbeaf1,#fdf5f9)"><svg class="i"><use href="#s-image"/></svg></div><div class="mn">sd_xl_base</div><div class="ms">Checkpoint · 6.9 GB</div></div>
+          <div class="mm"><div class="mt" style="background:linear-gradient(135deg,#e6f4f6,#f4fbfc)"><svg class="i"><use href="#s-image"/></svg></div><div class="mn">control_canny</div><div class="ms">ControlNet · 1.4 GB</div></div>
+          <div class="mm"><div class="mt" style="background:linear-gradient(135deg,#f6efe3,#fbf7ee)"><svg class="i"><use href="#s-spark"/></svg></div><div class="mn">add_detail</div><div class="ms">LoRA · 147 MB</div></div>
+          <div class="mm"><div class="mt" style="background:linear-gradient(135deg,#e9f4ee,#f5fbf8)"><svg class="i"><use href="#s-image"/></svg></div><div class="mn">vae-ft-mse</div><div class="ms">VAE · 335 MB</div></div>
+          <div class="mm"><div class="mt" style="background:linear-gradient(135deg,#eef1f7,#f7f9fd)"><svg class="i"><use href="#s-list"/></svg></div><div class="mn">easynegative</div><div class="ms">Embedding · 24 KB</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 浏览器扩展 ===== -->
+<section class="pad" id="browser" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap split rev">
+    <div class="txt">
+      <span class="eyebrow">浏览器集成</span>
+      <h2>在网页里，右键就能下</h2>
+      <p>安装扩展后接管浏览器下载：右键「用 MDV 下载」直接入队，遇到页面里的视频还能一键嗅探。</p>
+      <div class="checks">
+        <div class="ck"><svg class="i"><use href="#s-check"/></svg>Chrome / Edge 扩展，一键接管</div>
+        <div class="ck"><svg class="i"><use href="#s-check"/></svg>按文件类型自动拦截，小于 1 MB 不打扰</div>
+        <div class="ck"><svg class="i"><use href="#s-check"/></svg>流媒体嗅探，抓 HLS / DASH 直链</div>
+      </div>
+    </div>
+    <div class="mock">
+      <div class="mh"><svg class="i sm" style="color:var(--navy)"><use href="#s-globe"/></svg>右键菜单</div>
+      <div class="mb" style="padding:10px">
+        <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden">
+          <div style="padding:11px 14px;font-size:13px;color:var(--faint)">复制链接地址</div>
+          <div style="padding:11px 14px;font-size:13px;color:var(--faint);border-top:1px solid var(--line2)">图片另存为…</div>
+          <div style="padding:11px 14px;font-size:13.5px;font-weight:700;color:var(--navy);background:var(--navy-soft);border-top:1px solid var(--line2);display:flex;align-items:center;gap:8px"><svg class="i sm"><use href="#s-down"/></svg>用 MDV 下载</div>
+          <div style="padding:11px 14px;font-size:13.5px;font-weight:700;color:var(--navy);border-top:1px solid var(--line2);display:flex;align-items:center;gap:8px"><svg class="i sm"><use href="#s-radar"/></svg>嗅探页面媒体</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 安全更新 ===== -->
+<section class="pad dark" id="security">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">安全</span>
+      <h2>更新也讲安全</h2>
+      <p class="lead">以「更新服务器可能被攻破」为前提设计：签名链校验、fail-closed、灰度发布与一键回滚。</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat"><div class="fi"><svg class="i lg"><use href="#s-shield"/></svg></div><h3>签名 Manifest</h3><p>Ed25519 验证更新清单，客户端只信任签名过的版本与哈希。</p></div>
+      <div class="feat"><div class="fi"><svg class="i lg"><use href="#s-lock"/></svg></div><h3>SHA-256 校验</h3><p>下载完成核对哈希，任何一项不符直接终止并保留当前版本。</p></div>
+      <div class="feat"><div class="fi"><svg class="i lg"><use href="#s-layers"/></svg></div><h3>灰度与回滚</h3><p>1%→100% 逐步放量，异常自动暂停；保留多个回滚点，一键退回。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 下载 CTA ===== -->
+<section class="dl" id="download">
+  <div class="wrap">
+    <div class="ic"><svg class="i xl"><use href="#s-down"/></svg></div>
+    <div>
+      <h2>立即下载 MDV Tool</h2>
+      <div class="sub">Windows 10 / 11 · v1.3.0 · 约 65 MB</div>
+      <div class="os">安装包已签名 · 支持增量更新</div>
+    </div>
+    <div class="acts">
+      <a class="btn navy" href="../../dist/MDVTool-1.3.0-Update.zip" download><svg class="i sm"><use href="#s-win"/></svg>直接下载（浏览器）</a>
+      <a class="btn" href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener"><svg class="i sm"><use href="#s-globe"/></svg>前往 GitHub</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="pad" id="faq">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">常见问题</span>
+      <h2>你可能想知道</h2>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>是免费的吗？会捆绑广告吗？<svg class="i sm"><use href="#s-plus"/></svg></summary>
+        <div class="a">免费使用，无广告、无捆绑。安装包经过数字签名，源码以 Apache-2.0 许可开放。</div>
+      </details>
+      <details>
+        <summary>支持哪些下载协议？<svg class="i sm"><use href="#s-plus"/></svg></summary>
+        <div class="a">HTTP / HTTPS / FTP，以及 BitTorrent / 磁力、HLS / DASH 流媒体（含 AES 解密）。BT 建议复用成熟内核接入。</div>
+      </details>
+      <details>
+        <summary>会不会收集我的下载内容或数据？<svg class="i sm"><use href="#s-plus"/></svg></summary>
+        <div class="a">不采集下载内容与任务信息。匿名使用统计可关闭；首次启动需阅读并同意隐私政策。</div>
+      </details>
+      <details>
+        <summary>下载的文件安全吗？<svg class="i sm"><use href="#s-plus"/></svg></summary>
+        <div class="a">支持完成后自动校验 SHA-256；更新走签名 manifest 与哈希双重校验，任何一项失败即回滚，不会装上来路不明的版本。</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Footer ===== -->
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div>
+        <div class="brand"><img class="logo" src="logo.png" alt="MDV Tool">MDV Tool</div>
+        <div class="desc">下载更快、模型更整齐的桌面下载工具。仅用于备份/保存你拥有或已获授权的内容。</div>
+      </div>
+      <div><h4>产品</h4><a href="#features">功能</a><a href="#screens">界面</a><a href="#models">模型管理</a><a href="#download">下载</a></div>
+      <div><h4>资源</h4><a href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener">GitHub 仓库</a><a href="../../dist/MDVTool-1.3.0-Update.zip" download>直接下载</a><a href="#browser">浏览器扩展</a><a href="#security">安全更新</a><a href="#faq">常见问题</a></div>
+      <div><h4>关于</h4><a href="#">隐私政策</a><a href="#">免责声明</a><a href="#">开源许可</a><a href="#">软著与备案</a></div>
+    </div>
+    <div class="base">
+      <span>© 2026 MDV Tool</span><span>Apache-2.0</span>
+      <span class="spacer"></span>
+      <span>仅保存本人拥有或已获授权的内容</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 平滑锚点 + 导航微妙阴影
+  document.querySelectorAll('a[href^="#"]').forEach(a=>{
+    a.addEventListener('click', e=>{
+      const id=a.getAttribute('href'); if(id.length>1){ const el=document.querySelector(id); if(el){ e.preventDefault(); el.scrollIntoView({behavior:'smooth'}); } }
+    });
+  });
+</script>
+</body>
+</html>

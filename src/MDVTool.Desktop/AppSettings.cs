@@ -13,6 +13,10 @@ public sealed class AppSettings
     [JsonPropertyName("modelsDir")]
     public string ModelsDir { get; set; } = DefaultModelsDir;
 
+    /// <summary>模型扫描目录（可以有多个）：模型库页会遍历这些目录，按框架/类型归类</summary>
+    [JsonPropertyName("modelScanDirs")]
+    public List<string> ModelScanDirs { get; set; } = new();
+
     /// <summary>非模型文件（软件、压缩包、视频等）的保存目录</summary>
     [JsonPropertyName("downloadDir")]
     public string DownloadDir { get; set; } = DefaultDownloadDir;
@@ -57,6 +61,10 @@ public sealed class AppSettings
 
     /// <summary>界面配色：blue / mint / violet / coral</summary>
     public string Palette { get; set; } = "blue";
+
+    /// <summary>Fluent 主题模式：auto（跟随系统）/ light / dark</summary>
+    [JsonPropertyName("themeMode")]
+    public string ThemeMode { get; set; } = "auto";
 
     /// <summary>新建任务时是否弹窗询问保存位置</summary>
     [JsonPropertyName("askFolderOnAdd")]
@@ -126,9 +134,53 @@ public sealed class AppSettings
     [JsonPropertyName("autoCheckUpdate")]
     public bool AutoCheckUpdate { get; set; } = true;
 
+    /// <summary>启动时自动扫描模型目录（统一版界面设置页）</summary>
+    [JsonPropertyName("scanOnStart")]
+    public bool ScanOnStart { get; set; } = true;
+
+    /// <summary>监听剪贴板里的下载链接（统一版界面设置页）</summary>
+    [JsonPropertyName("clipboardWatch")]
+    public bool ClipboardWatch { get; set; } = false;
+
+    /// <summary>关闭窗口后驻留托盘（统一版界面设置页）</summary>
+    [JsonPropertyName("trayResident")]
+    public bool TrayResident { get; set; } = true;
+
     /// <summary>关闭窗口时的行为：tray 收进托盘 / ask 每次询问 / exit 直接退出</summary>
     [JsonPropertyName("closeAction")]
     public string CloseAction { get; set; } = "ask";
+
+    // ==================================================================
+    // v2.1 · 计划任务 / 带宽调度 / 自动化
+    // ==================================================================
+
+    /// <summary>启动时自动继续上次未完成的任务</summary>
+    [JsonPropertyName("autoResumeOnStart")]
+    public bool AutoResumeOnStart { get; set; } = true;
+
+    /// <summary>安静模式：临时把总带宽压到 QuietLimitMBps 以下</summary>
+    [JsonPropertyName("quietMode")]
+    public bool QuietMode { get; set; }
+
+    /// <summary>安静模式的限速（MB/s）</summary>
+    [JsonPropertyName("quietLimitMBps")]
+    public double QuietLimitMBps { get; set; } = 2;
+
+    /// <summary>启用下载时间窗口（窗口外不启动新任务）</summary>
+    [JsonPropertyName("downloadWindowEnabled")]
+    public bool DownloadWindowEnabled { get; set; }
+
+    /// <summary>时间窗口开始，HH:mm</summary>
+    [JsonPropertyName("windowStart")]
+    public string WindowStart { get; set; } = "02:00";
+
+    /// <summary>时间窗口结束，HH:mm（小于开始时间表示跨次日）</summary>
+    [JsonPropertyName("windowEnd")]
+    public string WindowEnd { get; set; } = "08:00";
+
+    /// <summary>全部任务完成后的动作：none / shutdown / sleep</summary>
+    [JsonPropertyName("afterAllDone")]
+    public string AfterAllDone { get; set; } = "none";
 
     /// <summary>version.json 地址；留空 = 不检查更新（GitHub raw / jsDelivr / Gitee raw 均可）</summary>
     [JsonPropertyName("updateFeed")]
@@ -171,6 +223,11 @@ public sealed class AppSettings
                     if (string.IsNullOrWhiteSpace(s.MediaQuality)) s.MediaQuality = "best";
                     if (string.IsNullOrWhiteSpace(s.ModelsDir)) s.ModelsDir = DefaultModelsDir;
                     if (string.IsNullOrWhiteSpace(s.DownloadDir)) s.DownloadDir = DefaultDownloadDir;
+                    // 老版本只有单个 modelsDir：迁移成扫描目录列表，用户之后再自己加
+                    s.ModelScanDirs ??= new List<string>();
+                    s.ModelScanDirs.RemoveAll(d => string.IsNullOrWhiteSpace(d));
+                    if (s.ModelScanDirs.Count == 0 && !string.IsNullOrWhiteSpace(s.ModelsDir))
+                        s.ModelScanDirs.Add(s.ModelsDir);
                     return s;
                 }
             }
@@ -213,6 +270,17 @@ public sealed class TaskRecord
     public string Status { get; set; } = "";
     public string Message { get; set; } = "";
     public DateTime AddedAt { get; set; }
+
+    // v2.1：计划与校验信息
+    public int Priority { get; set; } = 1;
+    public DateTime? ScheduledAt { get; set; }
+    public string ExpectedHash { get; set; } = "";
+    public string HashAlgo { get; set; } = "";
+    public string VerifyState { get; set; } = "";
+    public string ActualHash { get; set; } = "";
+    public string VerifyMessage { get; set; } = "";
+    public string RuleSummary { get; set; } = "";
+    public int LastConnections { get; set; }
 }
 
 public static class TaskStore
@@ -257,7 +325,16 @@ public static class TaskStore
                 Done = t.Done,
                 Status = t.Status.ToString(),
                 Message = t.Message,
-                AddedAt = t.AddedAt
+                AddedAt = t.AddedAt,
+                Priority = t.Priority,
+                ScheduledAt = t.ScheduledAt,
+                ExpectedHash = t.ExpectedHash,
+                HashAlgo = t.HashAlgo,
+                VerifyState = t.VerifyState.ToString(),
+                ActualHash = t.ActualHash,
+                VerifyMessage = t.VerifyMessage,
+                RuleSummary = t.RuleSummary,
+                LastConnections = t.LastConnections
             }).ToList();
 
             var json = JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true });

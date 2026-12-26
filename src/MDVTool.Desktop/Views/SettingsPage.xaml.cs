@@ -1,0 +1,205 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace MDVTool;
+
+public partial class SettingsPage : UserControl
+{
+    private bool _loading;
+
+    public SettingsPage()
+    {
+        InitializeComponent();
+        Loaded += (_, _) => { LoadFromSettings(); RefreshBridge(); };
+    }
+
+    private void LoadFromSettings()
+    {
+        _loading = true;
+        var s = App.Settings;
+
+        UpdateThemeCards();
+
+        DownloadDirBox.Text = s.DownloadDir;
+        ModelsDirBox.Text = s.ModelsDir;
+
+        ConflictCombo.SelectedIndex = (s.ConflictPolicy ?? "ask").ToLowerInvariant() switch
+        {
+            "overwrite" => 1,
+            "skip" => 2,
+            "rename" => 3,
+            _ => 0
+        };
+
+        VerifySwitch.IsChecked = s.AutoVerify;
+        ClipSwitch.IsChecked = s.ClipboardWatch;
+        CloseActionCombo.SelectedIndex = (s.CloseAction ?? "ask").ToLowerInvariant() switch
+        {
+            "tray" => 1,
+            "exit" => 2,
+            _ => 0
+        };
+        SniffBridgeSwitch.IsChecked = s.BrowserSniff;
+
+        ProxyBox.Text = s.ProxyUrl ?? "";
+
+        PerfConcurrency.Text = Math.Max(1, s.MaxConcurrent).ToString();
+        PerfConnections.Text = s.AutoConnections ? "自动" : s.Connections + " 线程";
+
+        var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        AboutVersion.Text = "MDV Tool " + (v?.ToString(3) ?? "2.0.0");
+
+        _loading = false;
+    }
+
+    private void RefreshBridge()
+    {
+        bool running = BrowserBridge.IsRunning;
+        BridgeStatus.Text = running ? "嗅探桥：正在监听（浏览器扩展可接管下载）" : "嗅探桥：未运行（可在下方开启后重启生效）";
+        BridgeBadge.Text = running ? "运行中" : "未运行";
+        try
+        {
+            BridgeBadge.Foreground = (System.Windows.Media.Brush)FindResource(running ? "FlSuccess" : "FlText3");
+        }
+        catch { }
+    }
+
+    // ==================================================================
+    // 分区切换
+    // ==================================================================
+    private void SetNav_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if (sender is RadioButton rb && rb.Tag is string key) ShowSection(key);
+    }
+
+    private void ShowSection(string key)
+    {
+        SecAppear.Visibility = key == "appear" ? Visibility.Visible : Visibility.Collapsed;
+        SecDirs.Visibility = key == "dirs" ? Visibility.Visible : Visibility.Collapsed;
+        SecBehavior.Visibility = key == "behavior" ? Visibility.Visible : Visibility.Collapsed;
+        SecNetwork.Visibility = key == "network" ? Visibility.Visible : Visibility.Collapsed;
+        SecPerf.Visibility = key == "perf" ? Visibility.Visible : Visibility.Collapsed;
+        SecInteg.Visibility = key == "integ" ? Visibility.Visible : Visibility.Collapsed;
+        SecAbout.Visibility = key == "about" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ==================================================================
+    // 外观
+    // ==================================================================
+    private void ThemeCard_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is not Border card || card.Tag is not string mode) return;
+        App.Settings.ThemeMode = mode;
+        App.Settings.Save();
+        FluentTheme.Apply(mode);
+        UpdateThemeCards();
+        AppHost.I.Toast(mode switch { "light" => "已切换为浅色主题", "dark" => "已切换为深色主题", _ => "主题跟随系统" });
+    }
+
+    private void UpdateThemeCards()
+    {
+        var mode = (App.Settings.ThemeMode ?? "auto").ToLowerInvariant();
+        var cards = new (Border Card, string Key)[]
+        {
+            (ThemeAutoCard, "auto"), (ThemeLightCard, "light"), (ThemeDarkCard, "dark")
+        };
+        foreach (var (card, key) in cards)
+        {
+            bool on = key == mode;
+            try
+            {
+                card.BorderBrush = (System.Windows.Media.Brush)FindResource(on ? "FlAccent" : "FlBorder");
+                card.Background = (System.Windows.Media.Brush)FindResource(on ? "FlAccentSoft" : "FlSurface");
+            }
+            catch { }
+            card.BorderThickness = new Thickness(on ? 2 : 1);
+        }
+    }
+
+    // ==================================================================
+    // 下载目录
+    // ==================================================================
+    private void BrowseDownloadDir_Click(object sender, RoutedEventArgs e) => BrowseInto(DownloadDirBox);
+
+    private void BrowseModelsDir_Click(object sender, RoutedEventArgs e) => BrowseInto(ModelsDirBox);
+
+    private void BrowseInto(TextBox box)
+    {
+        using var dlg = new System.Windows.Forms.FolderBrowserDialog
+        {
+            SelectedPath = System.IO.Directory.Exists(box.Text) ? box.Text : App.Settings.DownloadDir,
+            Description = "选择目录"
+        };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) box.Text = dlg.SelectedPath;
+    }
+
+    private void SaveDirs_Click(object sender, RoutedEventArgs e)
+    {
+        var s = App.Settings;
+        if (!string.IsNullOrWhiteSpace(DownloadDirBox.Text)) s.DownloadDir = DownloadDirBox.Text.Trim();
+        if (!string.IsNullOrWhiteSpace(ModelsDirBox.Text)) s.ModelsDir = ModelsDirBox.Text.Trim();
+        s.Save();
+        AppHost.I.Toast("目录设置已保存");
+    }
+
+    // ==================================================================
+    // 下载行为 / 集成
+    // ==================================================================
+    private void ConflictCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        App.Settings.ConflictPolicy = ConflictCombo.SelectedIndex switch
+        {
+            1 => "overwrite", 2 => "skip", 3 => "rename", _ => "ask"
+        };
+        App.Settings.Save();
+        AppHost.I.Toast("同名文件策略已保存");
+    }
+
+    private void CloseActionCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        App.Settings.CloseAction = CloseActionCombo.SelectedIndex switch
+        {
+            1 => "tray", 2 => "exit", _ => "ask"
+        };
+        App.Settings.Save();
+        AppHost.I.Toast("关闭窗口行为已保存");
+    }
+
+    private void BehaviorSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var s = App.Settings;
+        s.AutoVerify = VerifySwitch.IsChecked == true;
+        s.ClipboardWatch = ClipSwitch.IsChecked == true;
+        s.BrowserSniff = SniffBridgeSwitch.IsChecked == true;
+        s.Save();
+
+        if (s.BrowserSniff) AppHost.I.StartBrowserBridge();
+        else AppHost.I.StopBrowserBridge();
+        RefreshBridge();
+
+        AppHost.I.Toast("设置已保存");
+    }
+
+    // ==================================================================
+    // 网络
+    // ==================================================================
+    private void SaveProxy_Click(object sender, RoutedEventArgs e)
+    {
+        App.Settings.ProxyUrl = (ProxyBox.Text ?? "").Trim();
+        App.Settings.Save();
+        AppHost.I.Toast(string.IsNullOrEmpty(App.Settings.ProxyUrl) ? "已清除代理" : "代理已保存");
+    }
+
+    // ==================================================================
+    // 其它
+    // ==================================================================
+    private void GoQueue_Click(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is FluentWindow w) w.NavigateTo("queue");
+    }
+}

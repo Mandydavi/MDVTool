@@ -51,7 +51,8 @@ public sealed class DownloadTask : INotifyPropertyChanged
     private readonly List<double> _samples = new();
 
     public string Id { get; } = Guid.NewGuid().ToString("N");
-    public DateTime AddedAt { get; } = DateTime.Now;
+    /// <summary>入队时间；从历史恢复时会写回记录里的原始时间（按天分组、排序都靠它）</summary>
+    public DateTime AddedAt { get; set; } = DateTime.Now;
     public string Url { get; set; } = "";
     public string Host { get; set; } = "";
     public string FileName { get; set; } = "";
@@ -59,6 +60,93 @@ public sealed class DownloadTask : INotifyPropertyChanged
     public string DestPath { get; set; } = "";
     public long SizeHint { get; set; }
     public Process? Proc { get; set; }
+
+    // ------------------------------------------------------------------
+    // v2.1：优先级 / 定时开始 / 完整性校验 / 自动化处理记录
+    // ------------------------------------------------------------------
+    /// <summary>优先级：0 低 / 1 普通 / 2 高</summary>
+    public int Priority { get; set; } = 1;
+
+    /// <summary>定时开始时间；null = 立即</summary>
+    public DateTime? ScheduledAt { get; set; }
+
+    /// <summary>用户或来源提供的期望哈希（SHA-256 / SHA-1 / MD5）</summary>
+    public string ExpectedHash { get; set; } = "";
+
+    /// <summary>期望哈希对应的算法</summary>
+    public string HashAlgo { get; set; } = "";
+
+    /// <summary>实际算出的哈希</summary>
+    public string ActualHash { get; set; } = "";
+
+    public string VerifyMessage { get; set; } = "";
+
+    /// <summary>下载完成后自动化规则的处理记录</summary>
+    public string RuleSummary { get; set; } = "";
+
+    /// <summary>最近一次下载实际使用的连接数（诊断用）</summary>
+    public int LastConnections { get; set; }
+
+    /// <summary>最近一次诊断报告（不持久化）</summary>
+    public DiagnosticReport? Diagnostic { get; set; }
+
+    private VerifyState _verifyState = VerifyState.NotChecked;
+
+    public VerifyState VerifyState
+    {
+        get => _verifyState;
+        set
+        {
+            if (_verifyState == value) return;
+            OnUi(() =>
+            {
+                _verifyState = value;
+                Raise(nameof(VerifyState));
+                Raise(nameof(VerifyText));
+                Raise(nameof(VerifyBrush));
+                Raise(nameof(VerifyShort));
+            });
+        }
+    }
+
+    public string VerifyText => VerifyState switch
+    {
+        VerifyState.Verified => "校验通过",
+        VerifyState.Mismatch => "校验失败",
+        VerifyState.NoBasis => "无校验依据",
+        _ => "未校验"
+    };
+
+    public string VerifyShort => VerifyState switch
+    {
+        VerifyState.Verified => "已校验",
+        VerifyState.Mismatch => "校验失败",
+        _ => ""
+    };
+
+    public Brush VerifyBrush => VerifyState switch
+    {
+        VerifyState.Verified => BGreen,
+        VerifyState.Mismatch => BRed,
+        VerifyState.NoBasis => BAmber,
+        _ => BSub
+    };
+
+    public string PriorityText => Scheduler.PriorityText(Priority);
+
+    public string ScheduleText => ScheduledAt == null ? "" : "定时 " + ScheduledAt.Value.ToString("M/d HH:mm");
+
+    public string DetailTip
+    {
+        get
+        {
+            var lines = new List<string>();
+            if (VerifyState != VerifyState.NotChecked) lines.Add(VerifyText + (string.IsNullOrWhiteSpace(VerifyMessage) ? "" : "：" + VerifyMessage));
+            if (!string.IsNullOrWhiteSpace(RuleSummary)) lines.Add(RuleSummary);
+            if (ScheduledAt != null) lines.Add(ScheduleText + " · 优先级" + PriorityText);
+            return string.Join("\n", lines);
+        }
+    }
 
     // ------------------------------------------------------------------
     private void OnUi(Action act)
@@ -387,6 +475,14 @@ public sealed class DownloadTask : INotifyPropertyChanged
             Raise(nameof(MetaLine));
             Raise(nameof(HostShort));
             Raise(nameof(DayLabel));
+            Raise(nameof(VerifyText));
+            Raise(nameof(VerifyBrush));
+            Raise(nameof(VerifyShort));
+            Raise(nameof(PriorityText));
+            Raise(nameof(ScheduleText));
+            Raise(nameof(DetailTip));
+            Raise(nameof(RuleSummary));
+            Raise(nameof(Message));
         });
     }
 

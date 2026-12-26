@@ -843,6 +843,51 @@ public partial class MainWindow : Window
     // ==================================================================
     private string ExtensionDir => Path.Combine(AppContext.BaseDirectory, "BrowserExtension");
 
+    /// <summary>卸载：绿色版没有安装器，这里删程序目录 + 快捷方式 + 设置，然后退出</summary>
+    private async void SelfUninstall_Click(object sender, RoutedEventArgs e)
+    {
+        string dir = AppContext.BaseDirectory.TrimEnd('\\');
+        var r = await AskAsync("卸载 MDV Tool",
+            $"会删除：\n1. 程序目录 {dir}\n2. 开始菜单 / 桌面快捷方式\n3. 设置（%APPDATA%\\MDVTool）\n\n" +
+            "已经下载好的文件、模型目录都不会动。\n\n确定卸载吗？",
+            "确定卸载", "取消");
+        if (r != AskResult.Primary) return;
+
+        try
+        {
+            string appData = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MDVTool");
+            string desktop = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "MDV Tool.lnk");
+            string startMenu = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Programs), "MDV Tool.lnk");
+
+            // 等本进程退出后再删，否则 exe 被占用
+            string cmd = "/c timeout /t 3 /nobreak >nul & " +
+                         $"rmdir /s /q \"{dir}\" & " +
+                         $"rmdir /s /q \"{appData}\" & " +
+                         $"del /f /q \"{desktop}\" & " +
+                         $"del /f /q \"{startMenu}\"";
+
+            Process.Start(new ProcessStartInfo("cmd.exe", cmd)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                WorkingDirectory = Path.GetTempPath()
+            });
+
+            Log("[卸载] 已安排清理：" + dir);
+            _exiting = true;
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            Log("[卸载失败] " + ex.Message);
+            _ = AskAsync("卸载失败", ex.Message + "\n\n可以直接删掉程序目录完成卸载。", "知道了");
+        }
+    }
+
     private void ExtensionHelp_Click(object sender, RoutedEventArgs e)
     {
         bool has = Directory.Exists(ExtensionDir);
@@ -2221,10 +2266,76 @@ public partial class MainWindow : Window
     // ==================================================================
     private void RefreshFolders_Click(object sender, RoutedEventArgs e) => RefreshFolders();
 
+    /// <summary>扫所有「扫描目录」，按框架/类型归类，更新顶部的汇总与侧栏计数</summary>
+    private void RefreshModelScan()
+    {
+        var s = App.Settings;
+        s.ModelScanDirs ??= new List<string>();
+        s.ModelScanDirs.RemoveAll(d => string.IsNullOrWhiteSpace(d));
+        if (s.ModelScanDirs.Count == 0 && !string.IsNullOrWhiteSpace(s.ModelsDir))
+            s.ModelScanDirs.Add(s.ModelsDir);
+
+        if (ScanDirList != null)
+        {
+            ScanDirList.ItemsSource = null;
+            ScanDirList.ItemsSource = s.ModelScanDirs.ToList();
+        }
+
+        var scan = ModelScanner.Scan(s.ModelScanDirs, 4, Log);
+
+        if (ScanSummary != null)
+        {
+            if (scan.Hits.Count == 0)
+            {
+                ScanSummary.Text = s.ModelScanDirs.Count == 0
+                    ? "还没设置扫描目录，点右边「添加扫描目录」选 ComfyUI / Ollama / LM Studio 的模型文件夹"
+                    : $"扫描了 {scan.ScannedDirs.Count} 个目录，没有找到模型文件（支持 safetensors / ckpt / gguf / pt / onnx）";
+            }
+            else
+            {
+                var fw = string.Join(" · ", scan.ByFramework()
+                    .Select(x => $"{x.Framework} {x.Count}"));
+                ScanSummary.Text = $"已扫到 {scan.Hits.Count} 个模型 · {Fmt.Human(scan.TotalBytes)} · {fw}";
+            }
+        }
+
+        if (NavFolderCount != null) NavFolderCount.Text = scan.Hits.Count.ToString();
+    }
+
+    private void AddScanDir_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "选择要扫描的模型目录（可分别添加 ComfyUI / Ollama / LM Studio 的 models 目录）",
+            SelectedPath = App.Settings.ModelsDir ?? ""
+        };
+        if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+
+        string dir = dlg.SelectedPath;
+        App.Settings.ModelScanDirs ??= new List<string>();
+        if (App.Settings.ModelScanDirs.Any(d => string.Equals(d, dir, StringComparison.OrdinalIgnoreCase)))
+        {
+            Log("[模型] 已经在扫描列表里：" + dir);
+            return;
+        }
+        App.Settings.ModelScanDirs.Add(dir);
+        App.Settings.Save();
+        Log("[模型] 添加扫描目录：" + dir);
+        RefreshFolders();
+    }
+
+    private void RemoveScanDir_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement el || el.DataContext is not string dir) return;
+        App.Settings.ModelScanDirs?.RemoveAll(d => string.Equals(d, dir, StringComparison.OrdinalIgnoreCase));
+        App.Settings.Save();
+        Log("[模型] 移除扫描目录：" + dir);
+        RefreshFolders();
+    }
+
     private void RefreshFolders()
     {
         var root = App.Settings.ModelsDir;
-        FolderPathText.Text = root;
         var list = new List<ModelFolder>();
 
         try
@@ -2261,7 +2372,8 @@ public partial class MainWindow : Window
 
         var ordered = list.OrderByDescending(f => f.Size).ToList();
         FolderList.ItemsSource = ordered;
-        NavFolderCount.Text = ordered.Count.ToString();
+
+        RefreshModelScan();
         if (ordered.Count > 0) FolderList.SelectedIndex = 0;
         else LoadLibFiles(null);
     }

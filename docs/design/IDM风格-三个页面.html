@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDV Tool · IDM 风格（三个页面）</title>
+<style>
+  :root{
+    --win:#f0f0f0; --win2:#e9e9e9; --panel:#fff; --ink:#1c1c1c; --muted:#666; --faint:#8a8a8a;
+    --line:#d4d4d4; --line2:#e4e4e4;
+    --sel:#cce4ff; --sel2:#e6f1ff; --blue:#2f6bff; --blue-d:#1f4fd8;
+    --green:#1f9d55; --amber:#b7791f; --red:#c0392b; --violet:#7c5cf0; --cyan:#0e9aa7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei",Tahoma,sans-serif;font-size:12px;color:var(--ink);
+    background:#dfe2e8;padding:20px 18px 50px;-webkit-font-smoothing:antialiased;
+  }
+  .switcher{max-width:1180px;margin:0 auto 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .switcher .ttl{font-size:15px;font-weight:700}
+  .switcher .sub{color:#5b6472;font-size:12px}
+  .swtabs{margin-left:auto;display:flex;gap:6px;background:#fff;border:1px solid #cfd5df;border-radius:10px;padding:5px}
+  .swtabs button{border:0;background:transparent;color:#4a5464;font:600 12.5px/1 inherit;padding:8px 14px;border-radius:7px;cursor:pointer}
+  .swtabs button.on{background:#2f6bff;color:#fff}
+  .stage{overflow-x:auto;padding-bottom:6px}
+
+  /* ============ 通用窗口 ============ */
+  .win{
+    width:100%;min-width:1060px;max-width:1180px;height:742px;background:var(--win);
+    border:1px solid #b9bfc9;border-radius:8px;box-shadow:0 18px 44px rgba(20,30,50,.28);
+    display:none;flex-direction:column;overflow:hidden;margin:0 auto;
+  }
+  .win.active{display:flex}
+  .i{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+  .i.sm{width:13px;height:13px}.i.lg{width:18px;height:18px}.i.tb{width:22px;height:22px}
+  .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spacer{flex:1}
+
+  /* 标题栏 */
+  .tbar{height:31px;background:linear-gradient(#fbfbfb,#f0f0f0);border-bottom:1px solid #d0d0d0;display:flex;align-items:center;gap:8px;padding:0 8px;flex:0 0 auto;user-select:none}
+  .tbar .appicon{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#2f6bff,#6a9bff);display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:800}
+  .tbar .tt{font-size:12px;color:#333;font-weight:600}
+  .wbtn{display:flex;margin-left:auto;gap:2px}
+  .wbtn b{width:34px;height:24px;display:flex;align-items:center;justify-content:center;color:#444;font-weight:400;cursor:pointer;border-radius:3px}
+  .wbtn b:hover{background:#e4e4e4}
+  .wbtn b.close:hover{background:#e81123;color:#fff}
+
+  /* 菜单栏 */
+  .menu{height:26px;background:#f4f4f4;border-bottom:1px solid #dcdcdc;display:flex;align-items:center;padding:0 6px;gap:2px;flex:0 0 auto}
+  .menu span{padding:3px 10px;border-radius:3px;cursor:pointer;color:#222;font-size:12px}
+  .menu span:hover{background:#e5f1fb;outline:1px solid #b8d6f0}
+
+  /* 工具栏 */
+  .tools{height:58px;background:linear-gradient(#f7f7f7,#eef0f3);border-bottom:1px solid #d5d5d5;display:flex;align-items:center;gap:2px;padding:0 8px;flex:0 0 auto}
+  .tb{width:66px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;border-radius:5px;cursor:pointer;color:#333;background:transparent}
+  .tb .i{width:22px;height:22px}
+  .tb span{font-size:11px;color:#3a3a3a;white-space:nowrap}
+  .tb:hover{background:#e6f0fb;border-color:#c3dcf5}
+  .tb:active{background:#d6e8fa}
+  .tb.primary .i{color:var(--blue)}
+  .tbsep{width:1px;height:38px;background:#d9d9d9;margin:0 6px}
+  .tools .searchbox{margin-left:auto;display:flex;align-items:center;gap:6px;height:28px;border:1px solid #cfcfcf;background:#fff;border-radius:4px;padding:0 8px;color:#777;width:190px}
+  .tools .spd{margin-left:12px;display:flex;align-items:center;gap:6px;color:#555;font-size:11.5px}
+
+  /* 主体分栏 */
+  .split{flex:1;display:flex;min-height:0}
+  .tree{width:196px;background:#fff;border-right:1px solid var(--line);overflow:auto;padding:6px 0;flex:0 0 auto}
+  .tree .grp{font-size:11px;color:#8a8a8a;font-weight:700;padding:8px 12px 4px;letter-spacing:.4px}
+  .titem{display:flex;align-items:center;gap:8px;height:26px;padding:0 12px;cursor:pointer;color:#333;font-size:12px;white-space:nowrap}
+  .titem .i{width:15px;height:15px;color:#6d7a8c}
+  .titem .cnt{margin-left:auto;color:#8a8a8a;font-size:11px}
+  .titem:hover{background:#eef6ff}
+  .titem.sel{background:var(--sel);color:#123}
+  .titem.sel .i{color:#1f4fd8}
+
+  /* 列表 */
+  .listwrap{flex:1;display:flex;flex-direction:column;min-width:0;background:#fff}
+  .lvhead{display:grid;grid-template-columns:2.35fr 84px 84px 132px 96px 84px 1.7fr;align-items:center;height:27px;background:linear-gradient(#f6f7f9,#eef0f3);border-bottom:1px solid #d6d6d6;color:#4a4a4a;font-size:11.5px;font-weight:600;flex:0 0 auto}
+  .lvhead>div{padding:0 8px;border-right:1px solid #e6e6e6;height:100%;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+  .lvhead>div:last-child{border-right:0}
+  .lvbody{flex:1;overflow:auto}
+  .lvrow{display:grid;grid-template-columns:2.35fr 84px 84px 132px 96px 84px 1.7fr;align-items:center;height:27px;border-bottom:1px solid #f0f0f0;font-size:12px;cursor:default}
+  .lvrow>div{padding:0 8px;border-right:1px solid #f2f2f2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .lvrow>div:last-child{border-right:0}
+  .lvrow:hover{background:#f4f9ff}
+  .lvrow.sel{background:var(--sel)}
+  .lvrow .fn{display:flex;align-items:center;gap:8px}
+  .lvrow .fn .i{width:16px;height:16px;flex:0 0 auto}
+  .lvrow .fn .zip{color:#c98a1a}.lvrow .fn .mdl{color:var(--violet)}.lvrow .fn .exe{color:#2f6bff}
+  .stt{display:inline-flex;align-items:center;gap:5px;font-size:11.5px}
+  .stt .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .stt.down .dot{background:var(--blue)} .stt.down{color:#1f4fd8}
+  .stt.queue .dot{background:var(--amber)} .stt.queue{color:#8a5a12}
+  .stt.done .dot{background:var(--green)} .stt.done{color:#177a42}
+  .progcell{display:flex;align-items:center;gap:7px}
+  .pbar{flex:1;height:9px;border:1px solid #c9c9c9;border-radius:3px;background:#fff;overflow:hidden}
+  .pbar>i{display:block;height:100%;background:linear-gradient(#7fb2ff,#3f79ff)}
+  .pbar.done>i{background:linear-gradient(#8fe0ae,#1f9d55)}
+  .pbar.q>i{background:repeating-linear-gradient(45deg,#e6c98a,#e6c98a 4px,#f0d9a8 4px,#f0d9a8 8px)}
+  .progcell .pv{font-size:11px;color:#555;width:34px;text-align:right}
+
+  /* 状态栏 */
+  .sbar{height:25px;background:#f0f0f0;border-top:1px solid #d0d0d0;display:flex;align-items:center;gap:0;font-size:11px;color:#3a3a3a;flex:0 0 auto}
+  .sbar .cell{padding:0 10px;height:100%;display:flex;align-items:center;gap:6px;border-right:1px solid #dcdcdc}
+  .sbar .cell.grow{flex:1}
+  .sbar .spdbar{width:90px;height:14px;border:1px solid #c7c7c7;background:#fff;border-radius:2px;display:flex;align-items:flex-end;gap:1px;padding:1px}
+  .sbar .spdbar i{flex:1;background:#7fb2ff;border-radius:1px 1px 0 0}
+
+  /* ============ 页面2：新建下载（下载文件信息） ============ */
+  .p2wrap{flex:1;display:flex;flex-direction:column;min-height:0;background:#eef1f5}
+  .formcard{flex:1;overflow:auto;padding:22px 26px;display:flex;gap:22px}
+  .formleft{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .group{border:1px solid #d3dbe6;border-radius:8px;background:#fff;padding:16px 16px 14px}
+  .group .glabel{font-size:12px;font-weight:700;color:#334;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+  .frow{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+  .frow:last-child{margin-bottom:0}
+  .flabel{width:64px;text-align:right;color:#5a5a5a;font-size:12px;padding-top:9px;flex:0 0 auto}
+  .fctl{flex:1;min-width:0}
+  .inp{height:34px;border:1px solid #c7cdd6;border-radius:5px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;color:#222}
+  .inp input{border:0;outline:0;background:transparent;flex:1;font:inherit;color:inherit;min-width:0}
+  .inp .ph{color:#9aa2ad}
+  .inp .iico{width:16px;height:16px;color:#7a8798}
+  .selbtn{height:36px;border:1px solid #c7cdd6;border-radius:5px;display:flex;align-items:center;gap:6px;background:#fff;padding:0 10px;color:#444;font-size:12px;cursor:pointer}
+  .selbtn:hover{background:#f2f7ff}
+  .check{display:flex;align-items:center;gap:8px;font-size:12px;color:#4a4a4a;cursor:pointer;margin-top:8px}
+  .cbox{width:15px;height:15px;border:1px solid #9aa4b2;border-radius:3px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .cbox.on{background:#2f6bff;border-color:#2f6bff;color:#fff}
+  .dpath{height:32px;border:1px solid #dfe4ea;border-radius:5px;display:flex;align-items:center;padding:0 10px;color:#8a94a2;background:#f6f8fb;font-size:12px;margin-top:8px}
+  .hint{font-size:11.5px;color:#1f4fd8;display:flex;align-items:center;gap:6px;margin-top:8px}
+
+  .formright{width:210px;flex:0 0 auto}
+  .prevcard{border:1px solid #d3dbe6;border-radius:8px;background:#fff;padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:12px}
+  .fbig{width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#2f6bff,#6a9bff);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:16px;box-shadow:0 10px 20px rgba(47,107,255,.26)}
+  .fbig .i{width:30px;height:30px}
+  .prevcard .psz{font-weight:700;font-size:13px}
+  .prevcard .pname{font-size:11.5px;color:#7a8798;text-align:center;word-break:break-all}
+  .prevcard .btn{width:100%;justify-content:center}
+
+  /* 通用按钮 */
+  .btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:5px;border:1px solid #c7cdd6;background:linear-gradient(#fdfdfd,#f1f3f6);color:#333;font:600 12.5px/1 inherit;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:linear-gradient(#f4f9ff,#e6f0fb);border-color:#b7d3f2}
+  .btn.primary{background:linear-gradient(#4c86ff,#2f6bff);border-color:#2a63e8;color:#fff;box-shadow:0 6px 14px rgba(47,107,255,.28)}
+  .btn.primary:hover{background:linear-gradient(#3f79ff,#1f57e0)}
+  .btn.ghost{background:#fff}
+  .btn.sm{height:28px;padding:0 10px;font-size:12px}
+  .footbar{height:56px;background:linear-gradient(#f6f7f9,#eef0f3);border-top:1px solid #d5d5d5;display:flex;align-items:center;gap:10px;padding:0 22px;flex:0 0 auto}
+
+  /* ============ 页面3：下载详情 ============ */
+  .dwrap{flex:1;display:flex;flex-direction:column;min-height:0;background:#eef1f5}
+  .dtabs{height:36px;background:#f4f6f9;border-bottom:1px solid #d6dce5;display:flex;align-items:flex-end;gap:2px;padding:0 14px;flex:0 0 auto}
+  .dtab{padding:7px 16px;font-size:12.5px;color:#5a6472;cursor:pointer;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;margin-bottom:-1px}
+  .dtab.on{background:#fff;border-color:#d6dce5;color:#1f4fd8;font-weight:700}
+  .dbody{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+  .dpanel{display:none;flex-direction:column;gap:14px}
+  .dpanel.on{display:flex}
+  .urlbar{height:34px;border:1px solid #d3dbe6;border-radius:6px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 10px;color:#5a6472;font-size:11.5px}
+  .bigprog{display:flex;align-items:center;gap:12px}
+  .bigprog .pp{font-size:26px;font-weight:800;color:#1f4fd8;letter-spacing:-.5px}
+  .bigprog .pbar{height:12px;flex:1;border-radius:4px}
+  .bigprog .pt{color:#66707e;font-size:12px;white-space:nowrap}
+  .grid6{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px}
+  .cell2{border:1px solid #dde3ec;border-radius:7px;background:#fff;padding:10px 12px}
+  .cell2 .k{font-size:11px;color:#8a94a2}
+  .cell2 .v{font-size:13px;font-weight:700;margin-top:4px;color:#1c1c1c}
+  .cell2 .v small{font-weight:600;color:#8a94a2;font-size:11px}
+  .threads{border:1px solid #d3dbe6;border-radius:7px;overflow:hidden;background:#fff}
+  .thr-h{display:grid;grid-template-columns:44px 1fr 210px;gap:12px;padding:8px 12px;background:#f4f6f9;border-bottom:1px solid #e1e6ee;color:#6b7686;font-size:11px;font-weight:700}
+  .thr-r{display:grid;grid-template-columns:44px 1fr 210px;gap:12px;align-items:center;padding:8px 12px;font-size:12px;border-bottom:1px solid #f0f2f6}
+  .thr-r:last-child{border-bottom:0}
+  .thr-r .n{color:#8a94a2;font-weight:700}
+  .thr-r .mini{height:8px;border:1px solid #c9c9c9;border-radius:3px;background:#fff;overflow:hidden}
+  .thr-r .mini>i{display:block;height:100%;background:linear-gradient(#7fb2ff,#3f79ff)}
+  .thr-r .info{color:#6b7686;font-size:11.5px;text-align:right}
+  .optrow{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#fff;border:1px solid #dde3ec;border-radius:7px;font-size:12.5px;color:#333}
+  .optrow + .optrow{margin-top:9px}
+  .track2{flex:1;height:6px;border-radius:6px;background:#e3e8f0;position:relative}
+  .track2 i{position:absolute;left:0;top:0;bottom:0;width:45%;border-radius:6px;background:#2f6bff}
+  .track2 em{position:absolute;top:50%;left:45%;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid #2f6bff;transform:translate(-50%,-50%)}
+  @media (max-width:900px){.grid6{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="s-play" viewBox="0 0 24 24"><path d="M8 5.5 18 12 8 18.5z"/></symbol>
+  <symbol id="s-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="s-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="s-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="s-sliders" viewBox="0 0 24 24"><path d="M3 6h7M14 6h7M3 12h4M11 12h10M3 18h9M16 18h5"/><path d="M12 4v4M9 10v4M14 16v4"/></symbol>
+  <symbol id="s-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="s-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="s-cube" viewBox="0 0 24 24"><path d="M12 2.6 20.5 7.3v9.4L12 21.4 3.5 16.7V7.3z"/><path d="M3.5 7.3 12 12l8.5-4.7M12 12v9.4"/></symbol>
+  <symbol id="s-down" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7 10.5 12 15.5l5-5M4.5 19.5h15"/></symbol>
+  <symbol id="s-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="s-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="s-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/></symbol>
+  <symbol id="s-zip" viewBox="0 0 24 24"><path d="M4 4h16v4H4zM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></symbol>
+  <symbol id="s-exe" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="s-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="s-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="s-link" viewBox="0 0 24 24"><path d="M9.5 14.5 14.5 9.5"/><path d="M11 7l1.2-1.2a4 4 0 0 1 5.6 5.6L16.6 12.6"/><path d="M13 17l-1.2 1.2a4 4 0 0 1-5.6-5.6L7.4 11.4"/></symbol>
+  <symbol id="s-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="s-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.4 6h.01M3.4 12h.01M3.4 18h.01"/></symbol>
+  <symbol id="s-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="s-heart" viewBox="0 0 24 24"><path d="M20.4 5.6a5 5 0 0 0-7.1 0L12 6.9l-1.3-1.3a5 5 0 0 0-7.1 7.1L12 21l8.4-8.3a5 5 0 0 0 0-7.1z"/></symbol>
+  <symbol id="s-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></symbol>
+  <symbol id="s-image" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.4"/><circle cx="9" cy="9.5" r="1.6"/><path d="m20 15-5-5-8 8"/></symbol>
+</svg>
+
+<div class="switcher">
+  <div><div class="ttl">MDV Tool · IDM 风格</div><div class="sub">三个独立页面 · 菜单 + 工具栏 + 分类树 + 列表 + 状态栏</div></div>
+  <div class="swtabs">
+    <button data-p="p1" class="on">① 主界面</button>
+    <button data-p="p2">② 新建下载</button>
+    <button data-p="p3">③ 下载详情</button>
+  </div>
+</div>
+
+<div class="stage">
+<!-- ================= 页面 1：主界面 ================= -->
+<div class="win active" data-page="p1">
+  <div class="tbar"><div class="appicon">M</div><div class="tt">MDV Tool — 全部下载</div><div class="wbtn"><b>—</b><b>▢</b><b class="close">✕</b></div></div>
+  <div class="menu"><span>任务</span><span>文件</span><span>下载</span><span>查看</span><span>选项</span><span>帮助</span></div>
+  <div class="tools">
+    <div class="tb primary"><svg class="i"><use href="#s-plus"/></svg><span>新建任务</span></div>
+    <div class="tb"><svg class="i"><use href="#s-play"/></svg><span>开始</span></div>
+    <div class="tb"><svg class="i"><use href="#s-pause"/></svg><span>暂停</span></div>
+    <div class="tb"><svg class="i"><use href="#s-stop"/></svg><span>停止</span></div>
+    <div class="tb"><svg class="i"><use href="#s-trash"/></svg><span>删除</span></div>
+    <div class="tbsep"></div>
+    <div class="tb"><svg class="i"><use href="#s-globe"/></svg><span>抓取链接</span></div>
+    <div class="tb"><svg class="i"><use href="#s-sliders"/></svg><span>选项</span></div>
+    <div class="searchbox"><svg class="i sm"><use href="#s-search"/></svg>搜索文件…</div>
+    <div class="spd"><span style="width:7px;height:7px;border-radius:50%;background:#1f9d55"></span>20.5 MB/s</div>
+  </div>
+  <div class="split">
+    <div class="tree">
+      <div class="grp">分类</div>
+      <div class="titem"><svg class="i"><use href="#s-list"/></svg>全部下载<span class="cnt">31</span></div>
+      <div class="titem sel"><svg class="i"><use href="#s-down"/></svg>正在下载<span class="cnt">2</span></div>
+      <div class="titem"><svg class="i"><use href="#s-clock"/></svg>已排队<span class="cnt">1</span></div>
+      <div class="titem"><svg class="i"><use href="#s-check"/></svg>已完成<span class="cnt">28</span></div>
+      <div class="titem"><svg class="i"><use href="#s-pause"/></svg>已暂停<span class="cnt">0</span></div>
+      <div class="titem"><svg class="i"><use href="#s-alert"/></svg>错误<span class="cnt">0</span></div>
+      <div class="grp">分类目录</div>
+      <div class="titem"><svg class="i" style="color:#2f6bff"><use href="#s-exe"/></svg>程序<span class="cnt">6</span></div>
+      <div class="titem"><svg class="i" style="color:#0e9aa7"><use href="#s-file"/></svg>文档<span class="cnt">3</span></div>
+      <div class="titem"><svg class="i" style="color:#b7791f"><use href="#s-zip"/></svg>压缩文件<span class="cnt">9</span></div>
+      <div class="titem"><svg class="i" style="color:#7c5cf0"><use href="#s-cube"/></svg>模型（AI）<span class="cnt">11</span></div>
+      <div class="titem"><svg class="i"><use href="#s-folder"/></svg>其他<span class="cnt">2</span></div>
+    </div>
+    <div class="listwrap">
+      <div class="lvhead"><div>文件名</div><div>大小</div><div>状态</div><div>进度</div><div>速度</div><div>剩余时间</div><div>保存至</div></div>
+      <div class="lvbody">
+        <div class="lvrow sel"><div class="fn"><svg class="i zip"><use href="#s-zip"/></svg>ComfyUI_windows_portable.7z</div><div>1.8 GB</div><div><span class="stt down"><span class="dot"></span>下载中</span></div><div class="progcell"><div class="pbar"><i style="width:62%"></i></div><span class="pv">62%</span></div><div>12.4 MB/s</div><div>1 分钟</div><div class="ell">E:\Tools</div></div>
+        <div class="lvrow"><div class="fn"><svg class="i mdl"><use href="#s-cube"/></svg>flux1-dev.safetensors</div><div>11.9 GB</div><div><span class="stt down"><span class="dot"></span>下载中</span></div><div class="progcell"><div class="pbar"><i style="width:38%"></i></div><span class="pv">38%</span></div><div>8.1 MB/s</div><div>15 分钟</div><div class="ell">…\models\checkpoints</div></div>
+        <div class="lvrow"><div class="fn"><svg class="i mdl"><use href="#s-image"/></svg>controlnet-models.zip</div><div>2.3 GB</div><div><span class="stt queue"><span class="dot"></span>排队中</span></div><div class="progcell"><div class="pbar q"><i style="width:0%"></i></div><span class="pv">—</span></div><div>—</div><div>—</div><div class="ell">…\models\controlnet</div></div>
+        <div class="lvrow"><div class="fn"><svg class="i mdl"><use href="#s-cube"/></svg>sd_xl_base_1.0.safetensors</div><div>6.9 GB</div><div><span class="stt done"><span class="dot"></span>已完成</span></div><div class="progcell"><div class="pbar done"><i style="width:100%"></i></div><span class="pv">100%</span></div><div>—</div><div>—</div><div class="ell">…\models\checkpoints</div></div>
+        <div class="lvrow"><div class="fn"><svg class="i exe"><use href="#s-exe"/></svg>7-Zip 24.09-x64.exe</div><div>1.5 MB</div><div><span class="stt done"><span class="dot"></span>已完成</span></div><div class="progcell"><div class="pbar done"><i style="width:100%"></i></div><span class="pv">100%</span></div><div>—</div><div>—</div><div class="ell">E:\Tools</div></div>
+        <div class="lvrow"><div class="fn"><svg class="i exe"><use href="#s-exe"/></svg>Python 3.11.9-amd64.exe</div><div>25 MB</div><div><span class="stt done"><span class="dot"></span>已完成</span></div><div class="progcell"><div class="pbar done"><i style="width:100%"></i></div><span class="pv">100%</span></div><div>—</div><div>—</div><div class="ell">E:\Tools</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="sbar">
+    <div class="cell grow"><svg class="i sm" style="color:#1f6bff"><use href="#s-down"/></svg>正在下载 2 个 · 排队 1 个 · 已完成 28 个</div>
+    <div class="cell"><div class="spdbar"><i style="height:40%"></i><i style="height:65%"></i><i style="height:30%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:70%"></i></div>20.5 MB/s</div>
+    <div class="cell">引擎 aria2c</div>
+    <div class="cell">v1.1.0</div>
+  </div>
+</div>
+
+<!-- ================= 页面 2：新建下载 ================= -->
+<div class="win" data-page="p2">
+  <div class="tbar"><div class="appicon">M</div><div class="tt">下载文件信息 — 新建任务</div><div class="wbtn"><b>—</b><b>▢</b><b class="close">✕</b></div></div>
+  <div class="menu"><span>任务</span><span>文件</span><span>下载</span><span>查看</span><span>选项</span><span>帮助</span></div>
+  <div class="p2wrap">
+    <div class="formcard">
+      <div class="formleft">
+        <div class="group">
+          <div class="glabel"><svg class="i sm" style="color:#2f6bff"><use href="#s-link"/></svg>下载地址</div>
+          <div class="frow"><div class="flabel">URL</div><div class="fctl"><div class="inp"><svg class="i iico"><use href="#s-link"/></svg><span class="ell">https://codedeploy.github.com/Mandydavi/MDVTool/zip/refs/heads/main</span></div></div></div>
+        </div>
+        <div class="group">
+          <div class="glabel"><svg class="i sm" style="color:#2f6bff"><use href="#s-folder"/></svg>保存与分类</div>
+          <div class="frow"><div class="flabel">分类</div><div class="fctl"><div class="inp" style="justify-content:space-between;cursor:pointer"><span>压缩文件</span><svg class="i iico"><use href="#s-chev"/></svg></div></div></div>
+          <div class="frow"><div class="flabel">另存为</div><div class="fctl"><div style="display:flex;gap:8px"><div class="inp" style="flex:1"><svg class="i iico"><use href="#s-folder"/></svg><span class="ell">F:\Desktop 桌面\MDVTool-main.zip</span></div><div class="selbtn"><svg class="i sm"><use href="#s-folder"/></svg>浏览…</div></div>
+            <label class="check"><span class="cbox on"><svg class="i sm" style="width:10px;height:10px"><use href="#s-check"/></svg></span>让「压缩文件」分类使用该路径</label>
+            <div class="dpath"><svg class="i iico" style="margin-right:8px"><use href="#s-folder"/></svg>F:\Desktop 桌面\</div>
+          </div></div>
+          <div class="frow"><div class="flabel">描述</div><div class="fctl"><div class="inp"><span class="ph">给这个下载加个备注（可选）…</span></div></div></div>
+          <div class="hint"><svg class="i sm"><use href="#s-cube"/></svg>识别为模型（.safetensors / .ckpt 等）时，将自动归入 ComfyUI 对应分类目录</div>
+        </div>
+      </div>
+      <div class="formright">
+        <div class="prevcard">
+          <div class="fbig">ZIP</div>
+          <div class="psz">1.52 MB</div>
+          <div class="pname">MDVTool-main.zip</div>
+          <button class="btn sm ghost"><svg class="i sm"><use href="#s-ext"/></svg>预览文件</button>
+        </div>
+      </div>
+    </div>
+    <div class="footbar">
+      <button class="btn ghost"><svg class="i sm"><use href="#s-clock"/></svg>稍后下载</button>
+      <div class="spacer"></div>
+      <button class="btn"><svg class="i sm"><use href="#s-x"/></svg>取消</button>
+      <button class="btn primary"><svg class="i sm"><use href="#s-down"/></svg>开始下载</button>
+    </div>
+  </div>
+  <div class="sbar"><div class="cell grow">填写下载地址后，可选择分类与保存位置</div><div class="cell">Ctrl+S 开始</div></div>
+</div>
+
+<!-- ================= 页面 3：下载详情 ================= -->
+<div class="win" data-page="p3">
+  <div class="tbar"><div class="appicon">M</div><div class="tt">下载详情 — model-00002-of-00002.safetensors</div><div class="wbtn"><b>—</b><b>▢</b><b class="close">✕</b></div></div>
+  <div class="menu"><span>任务</span><span>文件</span><span>下载</span><span>查看</span><span>选项</span><span>帮助</span></div>
+  <div class="dwrap">
+    <div class="dtabs"><div class="dtab on" data-t="t1">下载状态</div><div class="dtab" data-t="t2">速度限制</div><div class="dtab" data-t="t3">下载完成选项</div></div>
+    <div class="dbody">
+      <!-- 状态 -->
+      <div class="dpanel on" data-panel="t1">
+        <div class="urlbar"><svg class="i sm"><use href="#s-link"/></svg><span class="ell">https://us.amazonaws.cdn.hf.co/xet-bridge-us/69b20aeb7072f53f20acbe/5f436dcb608af8b6ff506573127996e48089…</span></div>
+        <div class="bigprog"><div class="pp">0.05%</div><div class="pbar"><i style="width:4%"></i></div><div class="pt">833.034 KB / 1.586 GB · 正在接收数据…</div></div>
+        <div class="grid6">
+          <div class="cell2"><div class="k">文件大小</div><div class="v">1.586 <small>GB</small></div></div>
+          <div class="cell2"><div class="k">已经下载</div><div class="v">833.034 <small>KB</small></div></div>
+          <div class="cell2"><div class="k">传输速度</div><div class="v">385.014 <small>KB/秒</small></div></div>
+          <div class="cell2"><div class="k">剩余时间</div><div class="v">1 小时 12 分</div></div>
+          <div class="cell2"><div class="k">能否续传</div><div class="v" style="color:#1f9d55">能够</div></div>
+          <div class="cell2"><div class="k">连接线程</div><div class="v">4 <small>条</small></div></div>
+        </div>
+        <div class="threads">
+          <div class="thr-h"><div>N.</div><div>已下载 / 进度</div><div>信息</div></div>
+          <div class="thr-r"><div class="n">1</div><div class="mini"><i style="width:78%"></i></div><div class="info">805.566 KB · 正在接收数据…</div></div>
+          <div class="thr-r"><div class="n">2</div><div class="mini"><i style="width:22%"></i></div><div class="info">59.467 KB · 正在接收数据…</div></div>
+          <div class="thr-r"><div class="n">3</div><div class="mini"><i style="width:4%"></i></div><div class="info">正在连接…</div></div>
+          <div class="thr-r"><div class="n">4</div><div class="mini"><i style="width:4%"></i></div><div class="info">正在连接…</div></div>
+        </div>
+      </div>
+      <!-- 速度限制 -->
+      <div class="dpanel" data-panel="t2">
+        <div class="optrow"><b>不限速</b><span class="spacer"></span><span style="color:#8a94a2;font-size:11.5px">推荐</span><span class="cbox on" style="color:#fff"><svg class="i sm" style="width:10px;height:10px"><use href="#s-check"/></svg></span></div>
+        <div class="optrow"><b>限制最大速度</b><div class="track2"><i></i><em></em></div><span style="width:74px;text-align:right;font-weight:700">2.0 MB/s</span></div>
+        <div class="optrow"><b>仅在此任务生效</b><span class="spacer"></span><span style="color:#8a94a2;font-size:11.5px">不影响其他下载</span></div>
+      </div>
+      <!-- 完成选项 -->
+      <div class="dpanel" data-panel="t3">
+        <div class="optrow"><b>下载完成后打开所在文件夹</b><span class="spacer"></span><span class="cbox on" style="color:#fff"><svg class="i sm" style="width:10px;height:10px"><use href="#s-check"/></svg></span></div>
+        <div class="optrow"><b>完成时校验 SHA256</b><span class="spacer"></span><span class="cbox on" style="color:#fff"><svg class="i sm" style="width:10px;height:10px"><use href="#s-check"/></svg></span></div>
+        <div class="optrow"><b>自动导入到模型库 / ComfyUI</b><span class="spacer"></span><span class="cbox on" style="color:#fff"><svg class="i sm" style="width:10px;height:10px"><use href="#s-check"/></svg></span></div>
+        <div class="optrow"><b>下载完成后关机</b><span class="spacer"></span><span class="cbox"></span></div>
+      </div>
+    </div>
+    <div class="footbar">
+      <button class="btn ghost"><svg class="i sm"><use href="#s-chev"/></svg>隐藏细节</button>
+      <div class="spacer"></div>
+      <button class="btn"><svg class="i sm"><use href="#s-pause"/></svg>暂停</button>
+      <button class="btn"><svg class="i sm"><use href="#s-x"/></svg>取消</button>
+      <button class="btn primary"><svg class="i sm"><use href="#s-check"/></svg>完成</button>
+    </div>
+  </div>
+  <div class="sbar"><div class="cell grow"><svg class="i sm" style="color:#1f6bff"><use href="#s-down"/></svg>正在接收数据… · 4 条线程</div><div class="cell">385 KB/s</div><div class="cell">剩余 1:12</div></div>
+</div>
+</div>
+
+<div style="max-width:1180px;margin:16px auto 0;color:#5b6472;font-size:12px;line-height:1.7">
+  三个页面各自独立：<strong>① 主界面</strong>（IDM 式菜单+工具栏+分类树+列表+状态栏）；<strong>② 新建下载 / 下载文件信息</strong>（URL·分类·另存为·描述·预览·开始/稍后/取消）；<strong>③ 下载详情</strong>（下载状态·速度限制·完成选项 三标签 + 大小/已下载/速度/剩余/续传 + 各线程进度）。顶部按钮可切换页面。
+</div>
+
+<script>
+  document.querySelectorAll('.swtabs button').forEach(b=>{
+    b.onclick=()=>{
+      document.querySelectorAll('.swtabs button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      document.querySelectorAll('.win').forEach(w=> w.classList.toggle('active', w.dataset.page===b.dataset.p));
+    };
+  });
+  document.querySelectorAll('.dtab').forEach(t=>{
+    t.onclick=()=>{
+      document.querySelectorAll('.dtab').forEach(x=>x.classList.remove('on'));
+      t.classList.add('on');
+      document.querySelectorAll('.dpanel').forEach(p=> p.classList.toggle('on', p.dataset.panel===t.dataset.t));
+    };
+  });
+  // 列表选中
+  document.querySelectorAll('.lvrow').forEach(r=> r.onclick=()=>{
+    document.querySelectorAll('.lvrow').forEach(x=>x.classList.remove('sel'));
+    r.classList.add('sel');
+  });
+</script>
+</body>
+</html>

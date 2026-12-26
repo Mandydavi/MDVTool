@@ -185,9 +185,11 @@ public static class Aria2
         var list = new List<string>();
         var s = App.Settings;
 
-        if (s.SpeedLimitMBps > 0)
+        // 安静模式会取更小的上限；0 = 不限速
+        var limit = Scheduler.EffectiveLimitMBps(s);
+        if (limit > 0)
         {
-            long bytes = (long)Math.Round(s.SpeedLimitMBps * 1024 * 1024);
+            long bytes = (long)Math.Round(limit * 1024 * 1024);
             list.Add($"--max-overall-download-limit={bytes}");
         }
 
@@ -368,7 +370,9 @@ public static class Aria2
         string aria, string destDir, string fileName, IReadOnlyList<string> urls,
         int connections, int perServer, IReadOnlyDictionary<string, string>? headers)
     {
+        // aria2 的 --max-connection-per-server 上限是 16，传大了进程会直接报错退出
         int per = perServer > 0 ? Math.Clamp(perServer, 1, connections) : connections;
+        per = Math.Clamp(per, 1, 16);
         var psi = new ProcessStartInfo(aria)
         {
             UseShellExecute = false,
@@ -380,7 +384,7 @@ public static class Aria2
 
         var args = new List<string>
         {
-            $"-x{connections}", $"-s{connections}", "-k1M",
+            $"-x{per}", $"-s{connections}", "-k1M",
             $"--max-connection-per-server={per}", "--min-split-size=1M",
             "--reuse-uri=true",             // 允许复用同一 URL 补足连接，多源时仍优先用没用过的
             "--disable-ipv6=true",

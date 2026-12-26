@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MDV Tool · 下载与模型，一处管好</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+  :root{
+    --bg:#f7f5f0; --panel:#fff; --ink:#16202e; --muted:#5c6878; --faint:#8f9aab;
+    --line:#e9e4da; --line2:#f1ede5;
+    --navy:#1f2d45; --navy2:#2b3d5c; --navy-soft:#eef2f8;
+    --gold:#b08d57; --gold-soft:#f6efe3;
+    --green:#2f7d5b; --green-soft:#e9f4ee;
+    --violet:#6b5bd0; --violet-soft:#efeafc;
+    --cyan:#217a8a; --cyan-soft:#e6f4f6;
+    --rose:#b0507a; --rose-soft:#fbeaf1;
+    --shadow:0 30px 70px rgba(30,45,70,.14);
+    --shadow-sm:0 10px 28px rgba(30,45,70,.08);
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.65}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+  .i{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .i.sm{width:16px;height:16px}.i.lg{width:24px;height:24px}.i.xl{width:30px;height:30px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--gold);text-transform:uppercase}
+  .muted{color:var(--muted)}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:rgba(247,245,240,.8);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
+  .nav{height:72px;display:flex;align-items:center;gap:14px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:780;font-size:18px;letter-spacing:.3px}
+  .brand img{width:38px;height:38px;border-radius:11px;object-fit:cover;background:#fff;border:1px solid var(--line)}
+  .links{display:flex;gap:24px;margin-left:26px;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .links a:hover{color:var(--ink)}
+  .nav .sp{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 14px/1 inherit;cursor:pointer;transition:.16s;white-space:nowrap}
+  .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+  .btn.navy{background:linear-gradient(135deg,#2b3d5c,#1f2d45);border-color:transparent;color:#fff;box-shadow:0 10px 26px rgba(31,45,69,.26)}
+  .btn.ghost{background:transparent}
+  .btn.sm{height:38px;padding:0 15px;font-size:13px;border-radius:10px}
+
+  /* hero */
+  .hero{position:relative;overflow:hidden;padding:64px 0 0;text-align:center}
+  .hero::before{content:"";position:absolute;inset:-30% -10% auto -10%;height:760px;pointer-events:none;
+    background:radial-gradient(600px 360px at 30% 8%,rgba(176,141,87,.16),transparent 62%),
+               radial-gradient(680px 400px at 74% 0%,rgba(31,45,69,.10),transparent 60%)}
+  .hero .inner{position:relative;max-width:820px;margin:0 auto}
+  .hero h1{font-size:clamp(38px,5.2vw,64px);line-height:1.08;letter-spacing:-1.2px;margin:16px 0 18px;font-weight:820}
+  .hero h1 em{font-style:normal;color:var(--gold)}
+  .hero p.lead{font-size:18px;color:var(--muted);max-width:640px;margin:0 auto 30px}
+  .hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+  .trust{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;color:var(--faint);font-size:13.5px;font-weight:600}
+  .trust span{display:inline-flex;align-items:center;gap:7px}.trust .i{color:var(--green)}
+
+  /* hero screenshot */
+  .shotwrap{position:relative;margin:44px auto 0;max-width:1040px}
+  .shot{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;text-align:left}
+  .shot-bar{height:38px;background:#fbfaf7;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:7px;padding:0 14px}
+  .shot-bar b{width:10px;height:10px;border-radius:50%;background:#e6e1d6}
+  .shot-bar .u{margin:0 auto;font-size:11px;color:var(--faint);background:#f3f0ea;border-radius:6px;padding:3px 40px}
+  .shot-body{display:flex;height:392px}
+  .sh-side{width:150px;background:#fbfaf7;border-right:1px solid var(--line2);padding:12px 9px;flex:0 0 auto}
+  .sh-grp{font-size:9px;color:#a49c8c;font-weight:700;letter-spacing:1px;padding:7px 6px 3px}
+  .sh-it{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:7px;font-size:11px;font-weight:600;color:#5c6878}
+  .sh-it .i{width:13px;height:13px;color:#8f9aab}
+  .sh-it.on{background:var(--navy-soft);color:var(--navy)}.sh-it.on .i{color:var(--navy)}
+  .sh-main{flex:1;padding:13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+  .sh-top{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:750}
+  .sh-chip{margin-left:auto;font-size:10px;font-weight:700;background:var(--green-soft);color:var(--green);padding:3px 7px;border-radius:6px}
+  .sh-cap{display:flex;align-items:center;gap:8px;background:#faf9f6;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:11px;color:var(--faint)}
+  .sh-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:10px;padding:9px 11px}
+  .sh-tile{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .sh-tile .i{width:14px;height:14px}
+  .sh-nm{font-size:11.5px;font-weight:650}
+  .sh-meta{font-size:9.5px;color:var(--faint);margin-top:2px}
+  .sh-bar{height:5px;border-radius:5px;background:#eeeae2;overflow:hidden;margin-top:5px;width:140px}
+  .sh-bar>i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#3a4a6a,#1f2d45)}
+  .sh-pct{margin-left:auto;font-size:11px;font-weight:750}
+  .glow{position:absolute;inset:auto 10% -40px 10%;height:120px;background:radial-gradient(60% 100% at 50% 0,rgba(176,141,87,.25),transparent 70%);filter:blur(20px);z-index:-1}
+
+  /* section */
+  section.pad{padding:88px 0}
+  .sec-head{text-align:center;max-width:660px;margin:0 auto 46px}
+  .sec-head h2{font-size:clamp(28px,3.4vw,42px);margin:12px 0 14px;letter-spacing:-.8px;font-weight:820}
+  .sec-head p{margin:0;color:var(--muted);font-size:17px}
+
+  /* bento */
+  .bento{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .bcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;transition:.18s;position:relative;overflow:hidden}
+  .bcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-sm);border-color:#ddd6c9}
+  .bcard .bi{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:15px}
+  .bcard h3{margin:0 0 8px;font-size:17px;font-weight:760;letter-spacing:-.2px}
+  .bcard p{margin:0;color:var(--muted);font-size:14px}
+  .bcard.span2{grid-column:span 2}
+  .bcard.span2 .row2{grid-column:span 2}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+  .chip{font-size:11px;font-weight:700;padding:4px 9px;border-radius:7px;background:#f3f0ea;color:var(--muted)}
+  .chip.v{background:var(--violet-soft);color:var(--violet)}
+  .chip.c{background:var(--cyan-soft);color:var(--cyan)}
+  .chip.a{background:var(--gold-soft);color:var(--gold)}
+  .chip.g{background:var(--green-soft);color:var(--green)}
+  .speed{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:16px}
+  .speed i{flex:1;background:linear-gradient(#c9b28c,#b08d57);border-radius:3px 3px 0 0;opacity:.8}
+  .mini-models{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+  .mm2{border:1px solid var(--line2);border-radius:9px;padding:7px 9px;font-size:10.5px}
+  .mm2 b{display:block;font-weight:650;font-size:11px}
+  .mm2 span{color:var(--faint);font-size:9.5px}
+
+  /* split */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:52px;align-items:center}
+  .split h2{font-size:clamp(26px,3vw,36px);margin:10px 0 14px;letter-spacing:-.6px;font-weight:820}
+  .split p{color:var(--muted);font-size:16px;margin:0 0 20px}
+  .ck{display:flex;align-items:center;gap:11px;font-size:15px;font-weight:600;padding:6px 0}
+  .ck .i{color:var(--green)}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden}
+  .panel .ph{padding:15px 18px;border-bottom:1px solid var(--line2);font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .panel .pb{padding:16px}
+  .mg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .mm{border:1px solid var(--line2);border-radius:11px;overflow:hidden}
+  .mm .t{height:54px;display:flex;align-items:center;justify-content:center;color:#8f9aab}
+  .mm .t .i{width:20px;height:20px}
+  .mm .n{padding:8px 9px;font-size:11px;font-weight:650}
+  .mm .s{padding:0 9px 9px;font-size:10px;color:var(--faint)}
+
+  /* download band */
+  .dl{background:linear-gradient(135deg,#fbf7ee,#f5eee0);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .dl .wrap{display:flex;align-items:center;gap:26px;flex-wrap:wrap;padding:48px 24px}
+  .dl img{width:64px;height:64px;border-radius:16px;object-fit:cover;background:#fff;border:1px solid var(--line)}
+  .dl h2{margin:0 0 6px;font-size:26px;font-weight:820}
+  .dl .sub{color:var(--muted);font-size:14.5px}
+  .dl .acts{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}
+
+  /* faq */
+  .faq{max-width:820px;margin:0 auto}
+  details{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px;overflow:hidden}
+  summary{list-style:none;cursor:pointer;padding:19px 22px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  summary::-webkit-details-marker{display:none}
+  summary .i{color:var(--gold);transition:.2s;flex:0 0 auto}
+  details[open] summary .i{transform:rotate(45deg)}
+  details .a{padding:0 22px 19px;color:var(--muted);font-size:15px}
+
+  footer{background:#16202e;color:#93a0b3;padding:56px 0 26px}
+  .fg{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:32px;margin-bottom:40px}
+  footer .brand{color:#fff}
+  footer .desc{margin-top:14px;font-size:13.5px;line-height:1.7;max-width:280px;color:#8b98ad}
+  footer h4{color:#fff;font-size:13px;font-weight:700;letter-spacing:.5px;margin:0 0 13px}
+  footer a{display:block;font-size:13.5px;color:#93a0b3;padding:5px 0}
+  footer a:hover{color:#fff}
+  .base{border-top:1px solid rgba(255,255,255,.1);padding-top:22px;display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:#7d8a9f}
+  .base .sp{flex:1}
+
+  @media (max-width:1000px){
+    .bento{grid-template-columns:repeat(2,1fr)}.bcard.span2{grid-column:span 2}
+    .split{grid-template-columns:1fr;gap:30px}.split.rev .txt{order:0}
+    .fg{grid-template-columns:1fr 1fr}.links{display:none}
+    .shot-body{height:auto}.sh-side{display:none}
+  }
+  @media (max-width:620px){.bento,.fg{grid-template-columns:1fr}.bcard.span2{grid-column:span 1}.dl .acts{margin-left:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="s-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="s-cube" viewBox="0 0 24 24"><path d="M12 2.6 20.5 7.3v9.4L12 21.4 3.5 16.7V7.3z"/><path d="M3.5 7.3 12 12l8.5-4.7M12 12v9.4"/></symbol>
+  <symbol id="s-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3"/></symbol>
+  <symbol id="s-down" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7 10.5 12 15.5l5-5M4.5 19.5h15"/></symbol>
+  <symbol id="s-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 19 6"/></symbol>
+  <symbol id="s-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 14 4-4"/><circle cx="12" cy="14" r="1.5"/></symbol>
+  <symbol id="s-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></symbol>
+  <symbol id="s-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 7.4-7 9-4-1.6-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="s-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.2 6.2"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="s-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="s-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="s-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="s-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.4 6h.01M3.4 12h.01M3.4 18h.01"/></symbol>
+  <symbol id="s-image" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.4"/><circle cx="9" cy="9.5" r="1.6"/><path d="m20 15-5-5-8 8"/></symbol>
+  <symbol id="s-spark" viewBox="0 0 24 24"><path d="M12 3l1.7 4.9L18.5 9.6l-4.8 1.7L12 16.2l-1.7-4.9L5.5 9.6l4.8-1.7z"/></symbol>
+  <symbol id="s-code" viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4"/></symbol>
+  <symbol id="s-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></symbol>
+  <symbol id="s-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="s-win" viewBox="0 0 24 24"><path d="M4 5.5 11 4.6V11H4zM12.5 4.4 20 3.4V11h-7.5zM4 12h7v6.9L4 18zM12.5 12H20v7.6l-7.5-1z"/></symbol>
+</svg>
+
+<nav><div class="wrap nav">
+  <div class="brand"><img src="logo.png" alt="MDV Tool">MDV Tool</div>
+  <div class="links"><a href="#features">功能</a><a href="#models">模型库</a><a href="#download">下载</a><a href="#faq">常见问题</a></div>
+  <div class="sp"></div>
+  <a class="btn sm ghost" href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener"><svg class="i sm"><use href="#s-globe"/></svg>GitHub</a>
+  <a class="btn sm navy" href="https://github.com/Mandydavi/MDVTool/releases/download/v1.3.0/MDVTool-1.3.0-Update.zip" download><svg class="i sm"><use href="#s-down"/></svg>下载</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="inner">
+    <span class="eyebrow">Windows 10 / 11 · 免费</span>
+    <h1>下载与模型，<br><em>一处管好。</em></h1>
+    <p class="lead">多线程加速、断点续传、全框架模型库（ComfyUI / Ollama / LM Studio / WebUI）、页面嗅探、浏览器右键即下——一个工具全搞定。</p>
+    <div class="hero-cta">
+      <a class="btn navy" href="https://github.com/Mandydavi/MDVTool/releases/download/v1.3.0/MDVTool-1.3.0-Update.zip" download><svg class="i sm"><use href="#s-win"/></svg>直接下载（浏览器）</a>
+      <a class="btn" href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener"><svg class="i sm"><use href="#s-globe"/></svg>前往 GitHub</a>
+    </div>
+    <div class="trust"><span><svg class="i sm"><use href="#s-check"/></svg>无广告 · 无捆绑</span><span><svg class="i sm"><use href="#s-check"/></svg>Apache-2.0</span><span><svg class="i sm"><use href="#s-check"/></svg>签名安装包</span></div>
+  </div>
+
+  <div class="shotwrap">
+    <div class="shot">
+      <div class="shot-bar"><b></b><b></b><b></b><span class="u">MDV Tool — 模型 &amp; 下载</span></div>
+      <div class="shot-body">
+        <div class="sh-side">
+          <div class="sh-grp">下载</div>
+          <div class="sh-it on"><svg class="i"><use href="#s-grid"/></svg>工作台</div>
+          <div class="sh-it"><svg class="i"><use href="#s-down"/></svg>下载中</div>
+          <div class="sh-it"><svg class="i"><use href="#s-gauge"/></svg>队列限速</div>
+          <div class="sh-grp">模型</div>
+          <div class="sh-it"><svg class="i"><use href="#s-cube"/></svg>模型库</div>
+          <div class="sh-it"><svg class="i"><use href="#s-layers"/></svg>模型来源</div>
+          <div class="sh-grp">工具</div>
+          <div class="sh-it"><svg class="i"><use href="#s-radar"/></svg>资源嗅探</div>
+        </div>
+        <div class="sh-main">
+          <div class="sh-top">工作台<span class="sh-chip">引擎就绪</span></div>
+          <div class="sh-cap"><svg class="i sm" style="width:13px;height:13px"><use href="#s-globe"/></svg>粘贴链接 / 磁力 / 页面 URL…</div>
+          <div class="sh-row"><div class="sh-tile" style="background:var(--violet-soft);color:var(--violet)"><svg class="i"><use href="#s-cube"/></svg></div><div style="min-width:0"><div class="sh-nm">flux1-dev.safetensors</div><div class="sh-meta">ComfyUI · Checkpoint · 4.5 / 11.9 GB</div><div class="sh-bar"><i style="width:38%"></i></div></div><div class="sh-pct">38%</div></div>
+          <div class="sh-row"><div class="sh-tile" style="background:var(--cyan-soft);color:var(--cyan)"><svg class="i"><use href="#s-chip"/></svg></div><div style="min-width:0"><div class="sh-nm">qwen2.5-14b-Q4_K_M.gguf</div><div class="sh-meta">Ollama · LLM · 5.2 / 8.4 GB</div><div class="sh-bar"><i style="width:62%"></i></div></div><div class="sh-pct">62%</div></div>
+          <div class="sh-row"><div class="sh-tile" style="background:var(--green-soft);color:var(--green)"><svg class="i"><use href="#s-check"/></svg></div><div style="min-width:0"><div class="sh-nm">whisper-large-v3</div><div class="sh-meta">HF 缓存 · 语音 · 已完成</div></div><div class="sh-pct" style="color:var(--green)">完成</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="glow"></div>
+  </div>
+</div></header>
+
+<section class="pad" id="features"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">核心功能</span><h2>下载要快，模型要齐</h2><p>从「下得快」到「管得顺」，一个界面覆盖高频操作。</p></div>
+  <div class="bento">
+    <div class="bcard span2">
+      <div class="bi" style="background:var(--navy-soft);color:var(--navy)"><svg class="i lg"><use href="#s-bolt"/></svg></div>
+      <h3>多线程分段加速</h3><p>智能动态分段，空闲线程自动接管慢速区间，大文件明显更快。</p>
+      <div class="speed"><i style="height:30%"></i><i style="height:52%"></i><i style="height:38%"></i><i style="height:70%"></i><i style="height:58%"></i><i style="height:88%"></i><i style="height:64%"></i><i style="height:96%"></i></div>
+    </div>
+    <div class="bcard span2">
+      <div class="bi" style="background:var(--violet-soft);color:var(--violet)"><svg class="i lg"><use href="#s-cube"/></svg></div>
+      <h3>全框架统一模型库</h3><p>ComfyUI、Ollama、LM Studio、SD WebUI、HF 缓存、本地文件夹统一管理。</p>
+      <div class="chips"><span class="chip v">ComfyUI</span><span class="chip c">Ollama</span><span class="chip a">LM Studio</span><span class="chip">WebUI</span><span class="chip g">HF 缓存</span><span class="chip">本地</span></div>
+      <div class="mini-models">
+        <div class="mm2"><b>flux1-dev</b><span>Checkpoint · 11.9 GB</span></div>
+        <div class="mm2"><b>llama3.1:8b</b><span>LLM · Q4_K_M · 4.7 GB</span></div>
+      </div>
+    </div>
+    <div class="bcard"><div class="bi" style="background:var(--cyan-soft);color:var(--cyan)"><svg class="i lg"><use href="#s-radar"/></svg></div><h3>资源嗅探</h3><p>页面 URL 解析 HLS / DASH 直链，含 AES 解密。</p></div>
+    <div class="bcard"><div class="bi" style="background:var(--gold-soft);color:var(--gold)"><svg class="i lg"><use href="#s-gauge"/></svg></div><h3>队列与限速</h3><p>命名队列、优先级、全局/单任务限速、夜间不限速。</p></div>
+    <div class="bcard"><div class="bi" style="background:var(--green-soft);color:var(--green)"><svg class="i lg"><use href="#s-globe"/></svg></div><h3>右键即下</h3><p>浏览器扩展接管下载，模型自动归到对应框架目录。</p></div>
+    <div class="bcard"><div class="bi" style="background:var(--navy-soft);color:var(--navy)"><svg class="i lg"><use href="#s-shield"/></svg></div><h3>安全更新</h3><p>签名 manifest、SHA-256、灰度与一键回滚。</p></div>
+    <div class="bcard span2"><div class="bi" style="background:var(--gold-soft);color:var(--gold)"><svg class="i lg"><use href="#s-calendar"/></svg></div><h3>计划任务 · RSS · Webhook</h3><p>定时下载 / 订阅更新 / 完成回调，设好就不用管。</p></div>
+    <div class="bcard span2"><div class="bi" style="background:var(--navy-soft);color:var(--navy)"><svg class="i lg"><use href="#s-code"/></svg></div><h3>API 与 CLI</h3><p>本地 REST / OpenAPI 与命令行，脚本化、远程管理都能接。</p></div>
+  </div>
+</div></section>
+
+<section class="pad" id="models" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="wrap split rev">
+  <div class="txt">
+    <span class="eyebrow">模型管理</span>
+    <h2>不只有 ComfyUI</h2>
+    <p>把散落在各个框架、各个盘里的模型集中到一处：按「来源」和「类型」双维筛选，一眼看清每个模型的大小、量化与路径。</p>
+    <div class="ck"><svg class="i"><use href="#s-check"/></svg>ComfyUI / Ollama / LM Studio / WebUI / HF / 本地</div>
+    <div class="ck"><svg class="i"><use href="#s-check"/></svg>LLM·GGUF / Checkpoint / LoRA / VAE / ControlNet / 语音 / 视觉</div>
+    <div class="ck"><svg class="i"><use href="#s-check"/></svg>打开目录 · 复制路径 · 迁移 · 删除</div>
+  </div>
+  <div class="panel">
+    <div class="ph"><svg class="i sm" style="color:var(--violet)"><use href="#s-cube"/></svg>模型库 · 168 个 · 412 GB</div>
+    <div class="pb"><div class="mg">
+      <div class="mm"><div class="t" style="background:linear-gradient(135deg,#eef1f7,#f7f9fd)"><svg class="i"><use href="#s-cube"/></svg></div><div class="n">flux1-dev</div><div class="s">ComfyUI · 11.9 GB</div></div>
+      <div class="mm"><div class="t" style="background:linear-gradient(135deg,#efeafc,#f8f5ff)"><svg class="i"><use href="#s-chip"/></svg></div><div class="n">llama3.1:8b</div><div class="s">Ollama · 4.7 GB</div></div>
+      <div class="mm"><div class="t" style="background:linear-gradient(135deg,#e6f4f6,#f4fbfc)"><svg class="i"><use href="#s-chip"/></svg></div><div class="n">Mistral-7B</div><div class="s">LM Studio · 5.1 GB</div></div>
+      <div class="mm"><div class="t" style="background:linear-gradient(135deg,#fbf7ee,#fdfbf6)"><svg class="i"><use href="#s-spark"/></svg></div><div class="n">add_detail</div><div class="s">ComfyUI · 147 MB</div></div>
+      <div class="mm"><div class="t" style="background:linear-gradient(135deg,#e9f4ee,#f5fbf8)"><svg class="i"><use href="#s-image"/></svg></div><div class="n">4x-UltraSharp</div><div class="s">WebUI · 67 MB</div></div>
+      <div class="mm"><div class="t" style="background:linear-gradient(135deg,#fbeaf1,#fdf5f9)"><svg class="i"><use href="#s-list"/></svg></div><div class="n">whisper-v3</div><div class="s">HF 缓存 · 3.1 GB</div></div>
+    </div></div>
+  </div>
+</div></section>
+
+<section class="dl" id="download"><div class="wrap">
+  <img src="logo.png" alt="">
+  <div><h2>立即下载 MDV Tool</h2><div class="sub">Windows 10 / 11 · v1.3.0 · 约 65 MB · 安装包已签名</div></div>
+  <div class="acts">
+    <a class="btn navy" href="https://github.com/Mandydavi/MDVTool/releases/download/v1.3.0/MDVTool-1.3.0-Update.zip" download><svg class="i sm"><use href="#s-win"/></svg>直接下载（浏览器）</a>
+    <a class="btn" href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener"><svg class="i sm"><use href="#s-globe"/></svg>前往 GitHub</a>
+  </div>
+</div></section>
+
+<section class="pad" id="faq"><div class="wrap">
+  <div class="sec-head"><span class="eyebrow">常见问题</span><h2>你可能想知道</h2></div>
+  <div class="faq">
+    <details open><summary>免费吗？会捆绑广告吗？<svg class="i sm"><use href="#s-plus"/></svg></summary><div class="a">免费使用，无广告、无捆绑；安装包经过数字签名，源码以 Apache-2.0 开放。</div></details>
+    <details><summary>模型管理支持哪些框架？<svg class="i sm"><use href="#s-plus"/></svg></summary><div class="a">ComfyUI、Ollama、LM Studio、Stable Diffusion WebUI、HuggingFace 缓存，以及任意本地文件夹；类型覆盖 LLM/GGUF、Checkpoint、LoRA、VAE、ControlNet、Embedding、语音、视觉。</div></details>
+    <details><summary>支持哪些下载协议？<svg class="i sm"><use href="#s-plus"/></svg></summary><div class="a">HTTP / HTTPS / FTP，以及 BitTorrent / 磁力、HLS / DASH 流媒体（含 AES 解密）。</div></details>
+    <details><summary>会收集我的数据吗？<svg class="i sm"><use href="#s-plus"/></svg></summary><div class="a">不采集下载内容与任务信息；匿名统计可关闭，首次启动需同意隐私政策。</div></details>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="fg">
+    <div><div class="brand"><img src="logo.png" alt="">MDV Tool</div><div class="desc">下载更快、模型更整齐的桌面工具。仅用于保存你拥有或已获授权的内容。</div></div>
+    <div><h4>产品</h4><a href="#features">功能</a><a href="#models">模型库</a><a href="#download">下载</a></div>
+    <div><h4>资源</h4><a href="https://github.com/Mandydavi/MDVTool" target="_blank" rel="noopener">GitHub 仓库</a><a href="https://github.com/Mandydavi/MDVTool/releases/download/v1.3.0/MDVTool-1.3.0-Update.zip" download>直接下载</a><a href="#faq">常见问题</a></div>
+    <div><h4>关于</h4><a href="#">隐私政策</a><a href="#">免责声明</a><a href="#">开源许可</a></div>
+  </div>
+  <div class="base"><span>© 2026 MDV Tool</span><span>Apache-2.0</span><span class="sp"></span><span>仅保存本人拥有或已获授权的内容</span></div>
+</div></footer>
+
+<script>
+  document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+    const id=a.getAttribute('href');if(id.length>1){const el=document.querySelector(id);if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth'});}}
+  }));
+</script>
+</body>
+</html>

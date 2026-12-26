@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Fluent 2.0 · 深色主题 -->
+    <SolidColorBrush x:Key="FlWindowBg" Color="#202124"/>
+    <SolidColorBrush x:Key="FlSurface" Color="#2B2D31"/>
+    <SolidColorBrush x:Key="FlSurface2" Color="#32353A"/>
+    <SolidColorBrush x:Key="FlSurfaceHover" Color="#383B41"/>
+    <SolidColorBrush x:Key="FlSurfacePressed" Color="#40444B"/>
+    <SolidColorBrush x:Key="FlBorder" Color="#41444B"/>
+    <SolidColorBrush x:Key="FlBorderStrong" Color="#4E525B"/>
+    <SolidColorBrush x:Key="FlText" Color="#E8EAED"/>
+    <SolidColorBrush x:Key="FlText2" Color="#A8AFBB"/>
+    <SolidColorBrush x:Key="FlText3" Color="#7C8493"/>
+    <SolidColorBrush x:Key="FlAccent" Color="#7899C2"/>
+    <SolidColorBrush x:Key="FlAccentHover" Color="#8AA9CE"/>
+    <SolidColorBrush x:Key="FlAccentPressed" Color="#6A8AB0"/>
+    <SolidColorBrush x:Key="FlAccentSoft" Color="#2E3A4A"/>
+    <SolidColorBrush x:Key="FlAccentText" Color="#10161F"/>
+    <SolidColorBrush x:Key="FlSuccess" Color="#5FBF8F"/>
+    <SolidColorBrush x:Key="FlSuccessSoft" Color="#22362C"/>
+    <SolidColorBrush x:Key="FlWarning" Color="#D9A441"/>
+    <SolidColorBrush x:Key="FlWarningSoft" Color="#3A3220"/>
+    <SolidColorBrush x:Key="FlDanger" Color="#E07070"/>
+    <SolidColorBrush x:Key="FlDangerSoft" Color="#3B2424"/>
+    <SolidColorBrush x:Key="FlInfo" Color="#5DB8C9"/>
+    <SolidColorBrush x:Key="FlInfoSoft" Color="#1F343A"/>
+    <SolidColorBrush x:Key="FlGold" Color="#C9A96E"/>
+    <SolidColorBrush x:Key="FlGoldSoft" Color="#3A3324"/>
+    <SolidColorBrush x:Key="FlTrack" Color="#3A3E45"/>
+    <SolidColorBrush x:Key="FlShadow" Color="#000000"/>
+    <SolidColorBrush x:Key="FlOverlay" Color="#99000000"/>
+</ResourceDictionary>

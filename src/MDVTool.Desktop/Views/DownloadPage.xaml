@@ -1,0 +1,231 @@
+<UserControl x:Class="MDVTool.DownloadPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:MDVTool.Controls"
+             Foreground="{DynamicResource FlText}"
+             FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13">
+
+    <UserControl.Resources>
+        <Style x:Key="FlListBox" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="SelectionMode" Value="Extended"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+        <Style x:Key="FlListBoxItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" CornerRadius="8" Background="Transparent">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlSurfaceHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlAccentSoft}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 正在下载：信息完整的大卡片 -->
+        <DataTemplate x:Key="ActiveCard">
+            <Border Background="{DynamicResource FlSurface}" BorderBrush="{DynamicResource FlBorder}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="8"
+                            Background="{DynamicResource FlAccentSoft}" Margin="0,0,12,0" VerticalAlignment="Top">
+                        <ctrl:VectorIcon Kind="{Binding BadgeIcon}" Width="20" Height="20"
+                                         Foreground="{DynamicResource FlAccent}"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" FontSize="13.5"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding FileName}"/>
+                        <TextBlock Text="{Binding HostShort}" FontSize="11.5" Foreground="{DynamicResource FlText3}"
+                                   Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        <ProgressBar Value="{Binding Pct, Mode=OneWay}" Maximum="100" Style="{StaticResource FlProgress}" Margin="0,10,0,0"/>
+                        <TextBlock Text="{Binding SubLine}" FontSize="11.5" Foreground="{DynamicResource FlText2}" Margin="0,6,0,0"/>
+                        <TextBlock Text="{Binding Message}" FontSize="11" Foreground="{DynamicResource FlText3}" Margin="0,3,0,0"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailTip}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="14,0,0,0" MinWidth="82">
+                        <TextBlock Text="{Binding SpeedText}" FontWeight="SemiBold" FontSize="13" HorizontalAlignment="Right"/>
+                        <TextBlock Text="{Binding EtaText}" FontSize="11" Foreground="{DynamicResource FlText3}"
+                                   HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource FlAccent}"
+                                   HorizontalAlignment="Right" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- 紧凑任务行 -->
+        <DataTemplate x:Key="CompactRow">
+            <Border Background="{DynamicResource FlSurface}" BorderBrush="{DynamicResource FlBorder}"
+                    BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,6" ToolTip="{Binding DetailTip}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ctrl:VectorIcon Grid.Column="0" Kind="{Binding BadgeIcon}" Width="16" Height="16"
+                                     Foreground="{DynamicResource FlText2}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="{Binding FileName}" FontSize="12.5" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding FileName}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding VerifyShort}" FontSize="11" Foreground="{Binding VerifyBrush}"
+                               VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <TextBlock Grid.Column="3" Text="{Binding SizeLine}" FontSize="11.5" Foreground="{DynamicResource FlText3}"
+                               VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    <TextBlock Grid.Column="4" Text="{Binding StatusText}" FontSize="11.5" Foreground="{DynamicResource FlText2}"
+                               VerticalAlignment="Center" Margin="16,0,0,0" MinWidth="48" TextAlignment="Right"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,18,24,28">
+
+            <!-- A. 页面顶部 -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="下载工作台" Style="{StaticResource FlPageTitle}"/>
+                    <TextBlock Text="所有下载任务都在这里管理" Style="{StaticResource FlPageSub}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource FlBtnPrimary}" Click="New_Click" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <ctrl:VectorIcon Kind="plus" Width="14" Height="14" Margin="0,0,6,0"/>
+                            <TextBlock Text="新建下载"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource FlBtnSecondary}" Click="PauseAll_Click" Margin="0,0,6,0" Content="暂停全部"/>
+                    <Button Style="{StaticResource FlBtnSubtle}" Click="More_Click" Content="更多"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- B. 新建下载入口 -->
+            <Border Style="{StaticResource FlCard}" Margin="0,16,0,0" Padding="14,12">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ctrl:VectorIcon Grid.Column="0" Kind="link" Width="16" Height="16"
+                                         Foreground="{DynamicResource FlText3}" VerticalAlignment="Center"/>
+                        <Grid Grid.Column="1" Margin="10,0,10,0">
+                            <TextBox x:Name="QuickUrl" Style="{StaticResource FlInput}" Height="36"
+                                     TextChanged="QuickUrl_TextChanged" KeyDown="QuickUrl_KeyDown"
+                                     GotFocus="QuickUrl_FocusChanged" LostFocus="QuickUrl_FocusChanged"/>
+                            <TextBlock x:Name="QuickHint" Text="粘贴链接，开始新的下载…" FontSize="13"
+                                       Foreground="{DynamicResource FlText3}" VerticalAlignment="Center"
+                                       Margin="11,0,0,0" IsHitTestVisible="False"/>
+                        </Grid>
+                        <Button Grid.Column="2" Style="{StaticResource FlBtnSecondary}" Click="Paste_Click"
+                                Content="粘贴" Margin="0,0,8,0" Height="36"/>
+                        <Button Grid.Column="3" Style="{StaticResource FlBtnPrimary}" Click="NewFromQuick_Click"
+                                Content="新建下载" Height="36"/>
+                    </Grid>
+                    <TextBlock Text="支持 HTTP / HTTPS / Model / BT" Style="{StaticResource FlHint}" Margin="26,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- C. 运行数据（只显示三项） -->
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="正在下载" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                    <TextBlock x:Name="StatActive" Text="0" FontSize="26" FontWeight="Bold" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="总下载速度" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                    <TextBlock x:Name="StatSpeed" Text="0.0 MB/s" FontSize="26" FontWeight="Bold" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="等待任务" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                    <TextBlock x:Name="StatQueued" Text="0" FontSize="26" FontWeight="Bold" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- D. 任务区：正在下载 -->
+            <Grid Margin="0,22,0,0">
+                <TextBlock Text="正在下载" Style="{StaticResource FlSection}"/>
+                <Border HorizontalAlignment="Right" Style="{StaticResource FlBadge}">
+                    <TextBlock x:Name="ActiveCountBadge" Text="0" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource FlText2}"/>
+                </Border>
+            </Grid>
+            <ListBox x:Name="ActiveList" ctrl:ScrollHelper.ForwardWheel="True" ItemTemplate="{StaticResource ActiveCard}"
+                     Style="{StaticResource FlListBox}" ItemContainerStyle="{StaticResource FlListBoxItem}"
+                     Margin="0,8,0,0"/>
+            <Border x:Name="ActiveEmpty" Style="{StaticResource FlCard}" Margin="0,8,0,0" Padding="20">
+                <StackPanel HorizontalAlignment="Center">
+                    <ctrl:VectorIcon Kind="download" Width="26" Height="26" Foreground="{DynamicResource FlText3}"
+                                     HorizontalAlignment="Center"/>
+                    <TextBlock Text="没有正在下载的任务" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
+                    <TextBlock Text="粘贴链接或点击右上角「新建下载」开始" FontSize="12"
+                               Foreground="{DynamicResource FlText3}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 等待队列 -->
+            <Grid Margin="0,20,0,0">
+                <TextBlock Text="等待队列" Style="{StaticResource FlSection}"/>
+                <Border HorizontalAlignment="Right" Style="{StaticResource FlBadge}">
+                    <TextBlock x:Name="QueueCountBadge" Text="0" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource FlText2}"/>
+                </Border>
+            </Grid>
+            <ListBox x:Name="QueueList" ctrl:ScrollHelper.ForwardWheel="True" ItemTemplate="{StaticResource CompactRow}"
+                     Style="{StaticResource FlListBox}" ItemContainerStyle="{StaticResource FlListBoxItem}"
+                     Margin="0,8,0,0"/>
+            <TextBlock x:Name="QueueEmpty" Text="队列为空" FontSize="12" Foreground="{DynamicResource FlText3}" Margin="2,8,0,0"/>
+
+            <!-- 已完成 / 异常（可折叠） -->
+            <Expander x:Name="HistoryExpander" Style="{StaticResource FlExpander}" IsExpanded="True" Margin="0,18,0,0">
+                <Expander.Header>
+                    <TextBlock x:Name="HistoryHeader" Text="已完成 / 异常 (0)" Style="{StaticResource FlSection}"/>
+                </Expander.Header>
+                <StackPanel>
+                    <ListBox x:Name="HistoryList" ctrl:ScrollHelper.ForwardWheel="True" ItemTemplate="{StaticResource CompactRow}"
+                             Style="{StaticResource FlListBox}" ItemContainerStyle="{StaticResource FlListBoxItem}"
+                             Margin="0,4,0,0"/>
+                    <TextBlock x:Name="HistoryEmpty" Text="还没有已完成的任务" FontSize="12"
+                               Foreground="{DynamicResource FlText3}" Margin="2,8,0,0"/>
+                </StackPanel>
+            </Expander>
+
+            <TextBlock Text="提示：Ctrl+N 新建下载 · Ctrl+V 粘贴识别 · Ctrl+A 全选 · Space 暂停/继续 · Delete 删除 · F5 刷新"
+                       Style="{StaticResource FlHint}" Margin="0,20,0,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

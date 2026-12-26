@@ -1210,44 +1210,71 @@
                                 <TextBlock Text="模型自动归类，普通文件按类型归档"
                                            Style="{StaticResource DimText}" Margin="0,4,0,0"/>
 
-                                <Grid Margin="0,16,0,14">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Border Background="{DynamicResource Surface2}" CornerRadius="9"
-                                            BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                                            Padding="10,7" Width="430" VerticalAlignment="Center">
-                                        <TextBlock x:Name="FolderPathText" FontSize="10.5"
-                                                   FontFamily="{StaticResource MonoFont}"
-                                                   Foreground="{DynamicResource Sub}"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                    </Border>
-                                    <Button Grid.Column="1" Style="{StaticResource Ghost}" Height="34"
-                                            Margin="8,0,0,0" Click="BrowseModelsDir_Click">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ctrl:VectorIcon Kind="folder-open" Width="14" Height="14" VerticalAlignment="Center"/>
-                                            <TextBlock Text="浏览…" Margin="6,0,0,0" FontSize="11.5"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Grid.Column="2" Style="{StaticResource Ghost}" Height="34"
-                                            Margin="8,0,0,0" Click="OpenModelsDir_Click">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ctrl:VectorIcon Kind="external-link" Width="14" Height="14" VerticalAlignment="Center"/>
-                                            <TextBlock Text="打开模型目录" Margin="6,0,0,0" FontSize="11.5"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Grid.Column="4" Style="{StaticResource Ghost}" Height="34"
-                                            Click="RefreshFolders_Click">
-                                        <StackPanel Orientation="Horizontal">
-                                            <ctrl:VectorIcon Kind="refresh" Width="14" Height="14" VerticalAlignment="Center"/>
-                                            <TextBlock Text="重新扫描" Margin="6,0,0,0" FontSize="11.5"/>
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
+                                <!-- 扫描目录：可以加多个（ComfyUI / Ollama / LM Studio / HF 缓存…），自动归类 -->
+                                <Border Style="{StaticResource SettingCard}" Margin="0,16,0,14">
+                                    <StackPanel>
+                                        <Grid Margin="16,13,16,9">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ctrl:VectorIcon Kind="radar" Width="14" Height="14" VerticalAlignment="Center"
+                                                                 Foreground="{DynamicResource Accent}"/>
+                                                <TextBlock x:Name="ScanSummary" Text="尚未扫描" FontSize="12.5"
+                                                           FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button Style="{StaticResource Ghost}" Height="32" Click="OpenModelsDir_Click"
+                                                        ToolTip="打开第一个扫描目录">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ctrl:VectorIcon Kind="external-link" Width="13" Height="13" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="打开目录" Margin="6,0,0,0" FontSize="11.5"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource Ghost}" Height="32" Margin="8,0,0,0"
+                                                        Click="AddScanDir_Click">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ctrl:VectorIcon Kind="plus" Width="13" Height="13" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="添加扫描目录" Margin="6,0,0,0" FontSize="11.5"/>
+                                                    </StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource Primary}" Height="32" Margin="8,0,0,0"
+                                                        Click="RefreshFolders_Click">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ctrl:VectorIcon Kind="refresh" Width="13" Height="13" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="重新扫描" Margin="6,0,0,0" FontSize="11.5"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <ItemsControl x:Name="ScanDirList" Margin="16,0,16,12">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{DynamicResource Surface2}" CornerRadius="8"
+                                                            BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                                                            Padding="10,6" Margin="0,0,0,6">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <ctrl:VectorIcon Kind="folder" Width="13" Height="13"
+                                                                             VerticalAlignment="Center"
+                                                                             Foreground="{DynamicResource Dim}"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding}" FontSize="10.5"
+                                                                       Margin="8,0,8,0" VerticalAlignment="Center"
+                                                                       FontFamily="{StaticResource MonoFont}"
+                                                                       Foreground="{DynamicResource Sub}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                            <Button Grid.Column="2" Style="{StaticResource TextBtn}"
+                                                                    Content="移除" FontSize="10.5"
+                                                                    Click="RemoveScanDir_Click"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
 
                             <ScrollViewer x:Name="FolderScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
@@ -2456,6 +2483,25 @@
                                                                 <Button Content="打开项目主页" Style="{StaticResource MiniBtn}"
                                                                         HorizontalAlignment="Right" VerticalAlignment="Center"
                                                                         Click="OpenRepo_Click"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <!-- 卸载（绿色版没有安装器，这里给一个自清理入口） -->
+                                                <Border Style="{StaticResource SettingCard}" Margin="0,12,0,0">
+                                                    <StackPanel>
+                                                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                                                            <Grid>
+                                                                <StackPanel>
+                                                                    <TextBlock Text="卸载本程序" FontSize="12.5" FontWeight="SemiBold"/>
+                                                                    <TextBlock Text="删除程序文件、快捷方式和设置；已下载的文件不会动"
+                                                                               Style="{StaticResource DimText}" Margin="0,2,0,0"
+                                                                               TextWrapping="Wrap"/>
+                                                                </StackPanel>
+                                                                <Button x:Name="UninstallBtn" Content="卸载" Style="{StaticResource MiniBtn}"
+                                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                        Click="SelfUninstall_Click"/>
                                                             </Grid>
                                                         </Border>
                                                     </StackPanel>

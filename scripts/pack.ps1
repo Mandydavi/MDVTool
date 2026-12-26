@@ -1,4 +1,4 @@
-﻿param(
+param(
     [switch]$SkipBuild,
     [switch]$PushOnly,
     [string]$Version = "",
@@ -69,11 +69,11 @@ if ($SkipBuild) {
 if (-not (Test-Path $main)) { throw "main exe not found: $main" }
 Copy-Item $main (Join-Path $payload "MDV Tool.exe") -Force
 
-foreach ($f in @("README.md", "LICENSE", "setup.json")) {
+foreach ($f in @("README.md", "LICENSE")) {
     $p = Join-Path $root $f
     if (Test-Path $p) { Copy-Item $p $payload -Force }
 }
-foreach ($f in @("aria2c.exe", "MDVSetup.exe")) {
+foreach ($f in @("aria2c.exe")) {
     $p = Join-Path $root ("bin\" + $f)
     if (Test-Path $p) { Copy-Item $p $payload -Force }
 }
@@ -116,12 +116,8 @@ Write-Pack "sfx" (Join-Path $dist "MDVTool-$v-SingleFile.exe")
 Write-Host "Building bundle zip..."
 $bundle = Join-Path $stage "bundle"
 $mainDir = Join-Path $bundle "Main"
-$instDir = Join-Path $bundle "Installer"
 New-Item -ItemType Directory -Force $mainDir | Out-Null
-New-Item -ItemType Directory -Force $instDir | Out-Null
 Copy-Item (Join-Path $payload "*") $mainDir -Recurse -Force
-Copy-Item (Join-Path $root "bin\MDVSetup.exe") $instDir -Force
-Copy-Item (Join-Path $root "setup.json") $instDir -Force
 if (Test-Path $extSrc) {
     Copy-Item $extSrc (Join-Path $bundle "BrowserExtension") -Recurse -Force
 }
@@ -131,7 +127,6 @@ $manifest = [ordered]@{
     generated = (Get-Date -Format "yyyy-MM-dd HH:mm:ss")
     contents  = @(
         [ordered]@{ path = "Main"; desc = "Portable app + engine, offline ready" },
-        [ordered]@{ path = "Installer"; desc = "Online installer and its config" },
         [ordered]@{ path = "BrowserExtension"; desc = "Chrome / Edge sniffing extension" }
     )
 } | ConvertTo-Json -Depth 5

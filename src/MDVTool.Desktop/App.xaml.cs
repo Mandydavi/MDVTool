@@ -30,6 +30,7 @@ public partial class App : Application
 
         Settings = AppSettings.Load();
         ThemeManager.Apply(Settings.DarkMode, Settings.Palette);
+        FluentTheme.Init();
     }
 
     private void OnUnhandled(object? sender, DispatcherUnhandledExceptionEventArgs e)

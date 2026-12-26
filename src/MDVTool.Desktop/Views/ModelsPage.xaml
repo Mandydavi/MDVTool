@@ -1,0 +1,170 @@
+<UserControl x:Class="MDVTool.ModelsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:MDVTool.Controls"
+             Foreground="{DynamicResource FlText}"
+             FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13">
+
+    <UserControl.Resources>
+        <Style x:Key="FlListBox" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+        <Style x:Key="FlListBoxItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" CornerRadius="6" Background="Transparent">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlSurfaceHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="ModelRow">
+            <Border Background="{DynamicResource FlSurface}" BorderBrush="{DynamicResource FlBorder}"
+                    BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"/>
+                        <TextBlock Text="{Binding Dir}" FontSize="11" Foreground="{DynamicResource FlText3}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource FlBadge}" Margin="10,0,0,0">
+                        <TextBlock Text="{Binding TypeLabel}" FontSize="11" Foreground="{DynamicResource FlText2}"/>
+                    </Border>
+                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="11.5"
+                               Foreground="{DynamicResource FlText2}" VerticalAlignment="Center"
+                               Margin="12,0,0,0" MinWidth="66" TextAlignment="Right"/>
+                    <Button Grid.Column="3" Style="{StaticResource FlBtnIcon}" Width="28" Height="28"
+                            Margin="8,0,0,0" Click="OpenDir_Click" Tag="{Binding}" ToolTip="打开所在目录">
+                        <ctrl:VectorIcon Kind="folder" Width="14" Height="14"/>
+                    </Button>
+                    <Button Grid.Column="4" Style="{StaticResource FlBtnIcon}" Width="28" Height="28"
+                            Click="CopyPath_Click" Tag="{Binding}" ToolTip="复制路径">
+                        <ctrl:VectorIcon Kind="copy" Width="14" Height="14"/>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,18,24,28">
+
+            <!-- 顶部 -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="模型库" Style="{StaticResource FlPageTitle}"/>
+                    <TextBlock Text="统一管理各框架下的 AI 模型：识别类型、归档目录与存储占用" Style="{StaticResource FlPageSub}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="ScanBtn" Style="{StaticResource FlBtnSecondary}" Click="Scan_Click" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <ctrl:VectorIcon Kind="refresh" Width="14" Height="14" Margin="0,0,6,0"/>
+                            <TextBlock Text="扫描目录"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 目录信息条 -->
+            <Border Style="{StaticResource FlCard}" Margin="0,14,0,0" Padding="14,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8"
+                            Background="{DynamicResource FlAccentSoft}" Margin="0,0,12,0">
+                        <ctrl:VectorIcon Kind="cube" Width="17" Height="17" Foreground="{DynamicResource FlAccent}"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="模型目录" FontSize="11" Foreground="{DynamicResource FlText3}"/>
+                        <TextBlock x:Name="DirText" Text="—" FontSize="12.5" Foreground="{DynamicResource FlText2}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                    </StackPanel>
+                    <Border Grid.Column="2" Style="{StaticResource FlBadge}" VerticalAlignment="Center">
+                        <TextBlock x:Name="AutoClassText" Text="自动分类 开启" FontSize="11"
+                                   Foreground="{DynamicResource FlSuccess}"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 搜索 + 类型筛选 -->
+            <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="280"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Grid.Column="0">
+                    <TextBox x:Name="SearchBox" Style="{StaticResource FlInput}" TextChanged="Search_TextChanged"/>
+                    <TextBlock x:Name="SearchHint" Text="搜索模型名 / 类型 / 目录" FontSize="13"
+                               Foreground="{DynamicResource FlText3}" VerticalAlignment="Center"
+                               Margin="11,0,0,0" IsHitTestVisible="False"/>
+                </Grid>
+            </Grid>
+            <WrapPanel x:Name="TypeChips" Margin="0,10,0,0"/>
+
+            <!-- 统计 -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="模型总数" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                    <TextBlock x:Name="StatCount" Text="0" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="存储占用" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                    <TextBlock x:Name="StatSize" Text="0 B" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="类型" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                    <TextBlock x:Name="StatTypes" Text="0" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 列表 -->
+            <ListBox x:Name="ModelList" ctrl:ScrollHelper.ForwardWheel="True" ItemTemplate="{StaticResource ModelRow}"
+                     Style="{StaticResource FlListBox}" ItemContainerStyle="{StaticResource FlListBoxItem}"
+                     Margin="0,14,0,0"/>
+            <Border x:Name="EmptyBox" Style="{StaticResource FlCard}" Margin="0,8,0,0" Padding="20">
+                <StackPanel HorizontalAlignment="Center">
+                    <ctrl:VectorIcon Kind="cube" Width="26" Height="26" Foreground="{DynamicResource FlText3}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="没有匹配的模型" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
+                    <TextBlock Text="点击右上角「扫描目录」，或到设置里配置模型目录" FontSize="12"
+                               Foreground="{DynamicResource FlText3}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,32 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Fluent 2.0 · 浅色主题（MDV 墨蓝为品牌主色） -->
+    <SolidColorBrush x:Key="FlWindowBg" Color="#F3F5F8"/>
+    <SolidColorBrush x:Key="FlSurface" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="FlSurface2" Color="#F7F8FA"/>
+    <SolidColorBrush x:Key="FlSurfaceHover" Color="#F0F2F6"/>
+    <SolidColorBrush x:Key="FlSurfacePressed" Color="#E6E9EF"/>
+    <SolidColorBrush x:Key="FlBorder" Color="#E5E9EF"/>
+    <SolidColorBrush x:Key="FlBorderStrong" Color="#D2D8E1"/>
+    <SolidColorBrush x:Key="FlText" Color="#1B1F27"/>
+    <SolidColorBrush x:Key="FlText2" Color="#5A6270"/>
+    <SolidColorBrush x:Key="FlText3" Color="#8A92A1"/>
+    <SolidColorBrush x:Key="FlAccent" Color="#315782"/>
+    <SolidColorBrush x:Key="FlAccentHover" Color="#3A6495"/>
+    <SolidColorBrush x:Key="FlAccentPressed" Color="#2A4A6E"/>
+    <SolidColorBrush x:Key="FlAccentSoft" Color="#E8EEF6"/>
+    <SolidColorBrush x:Key="FlAccentText" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="FlSuccess" Color="#2F7D5B"/>
+    <SolidColorBrush x:Key="FlSuccessSoft" Color="#E6F3EC"/>
+    <SolidColorBrush x:Key="FlWarning" Color="#A9761C"/>
+    <SolidColorBrush x:Key="FlWarningSoft" Color="#FBF1DF"/>
+    <SolidColorBrush x:Key="FlDanger" Color="#C23B3B"/>
+    <SolidColorBrush x:Key="FlDangerSoft" Color="#FBEAEA"/>
+    <SolidColorBrush x:Key="FlInfo" Color="#217A8A"/>
+    <SolidColorBrush x:Key="FlInfoSoft" Color="#E6F4F6"/>
+    <SolidColorBrush x:Key="FlGold" Color="#B08D57"/>
+    <SolidColorBrush x:Key="FlGoldSoft" Color="#F6EFE3"/>
+    <SolidColorBrush x:Key="FlTrack" Color="#E9ECF1"/>
+    <SolidColorBrush x:Key="FlShadow" Color="#1B2433"/>
+    <SolidColorBrush x:Key="FlOverlay" Color="#66101820"/>
+</ResourceDictionary>

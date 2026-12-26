@@ -1,7 +1,7 @@
 <Application x:Class="MDVTool.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml">
+             StartupUri="FluentWindow.xaml">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -11,6 +11,10 @@
                 <ResourceDictionary Source="Themes/Styles.xaml"/>
                 <!-- [2] 统一矢量图标：不依赖系统图标字体，换机器不会缺字变方块 -->
                 <ResourceDictionary Source="Themes/Icons.xaml"/>
+                <!-- [3] Fluent 2.0 颜色 tokens（运行时按 浅色/深色 替换） -->
+                <ResourceDictionary Source="Themes/Fluent.Light.xaml"/>
+                <!-- [4] Fluent 2.0 控件样式 -->
+                <ResourceDictionary Source="Themes/FluentControls.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
