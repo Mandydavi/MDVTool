@@ -337,6 +337,8 @@ namespace MDVPack
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            // 先整块铺底色：圆角外的四个角必须显式画成背景色，否则残留黑角
+            g.Clear(BackColor);
             var r = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
             Color fill, border, text;
             switch (Kind)
