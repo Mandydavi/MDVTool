@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -111,6 +112,7 @@ public sealed class AppHost
         if (_loaded) return;
         _loaded = true;
         _windowOpen = Scheduler.InWindow(Settings, DateTime.Now);
+        LoadModelsCache();
         LoadTasks();
     }
 
@@ -752,20 +754,65 @@ public sealed class AppHost
     // ==================================================================
     // 模型库
     // ==================================================================
+    private int _scanning;
+
+    /// <summary>扫描模型目录（同一时刻只跑一次）；结果写到 data\models-cache.json，下次启动先读缓存再后台刷新</summary>
     public async Task ScanModelsAsync()
+    {
+        if (Interlocked.Exchange(ref _scanning, 1) == 1) return;
+        try
+        {
+            var roots = ModelScanRoots();
+
+            ModelScanResult res;
+            try { res = await Task.Run(() => ModelScanner.Scan(roots, 5)); }
+            catch { res = new ModelScanResult(); }
+
+            LastScan = res;
+            SaveModelsCache(res);
+            var items = res.Hits.Select(ToModelItem).OrderByDescending(m => m.Size).ToList();
+
+            var disp = Application.Current?.Dispatcher;
+            if (disp != null && !disp.CheckAccess())
+                disp.Invoke(() => { Models = items; ModelsChanged?.Invoke(); });
+            else { Models = items; ModelsChanged?.Invoke(); }
+        }
+        finally { Interlocked.Exchange(ref _scanning, 0); }
+    }
+
+    /// <summary>模型库扫描目录：模型根目录 + 额外扫描目录（去重）</summary>
+    public List<string> ModelScanRoots()
     {
         var roots = new List<string>();
         if (!string.IsNullOrWhiteSpace(Settings.ModelsDir)) roots.Add(Settings.ModelsDir);
         foreach (var d in Settings.ModelScanDirs ?? new()) if (!string.IsNullOrWhiteSpace(d)) roots.Add(d);
-        roots = roots.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
 
-        ModelScanResult res;
-        try { res = await Task.Run(() => ModelScanner.Scan(roots, 5)); }
-        catch { res = new ModelScanResult(); }
+    private static string ModelsCachePath => Path.Combine(TaskStore.DataDir, "models-cache.json");
 
-        LastScan = res;
-        Models = res.Hits.Select(ToModelItem).OrderByDescending(m => m.Size).ToList();
-        ModelsChanged?.Invoke();
+    private void SaveModelsCache(ModelScanResult res)
+    {
+        try
+        {
+            Directory.CreateDirectory(TaskStore.DataDir);
+            File.WriteAllText(ModelsCachePath, JsonSerializer.Serialize(res.Hits));
+        }
+        catch { /* 缓存写不下不影响使用 */ }
+    }
+
+    /// <summary>启动时先用上次扫描结果把模型库填上，避免等磁盘扫描才出列表</summary>
+    private void LoadModelsCache()
+    {
+        try
+        {
+            if (!File.Exists(ModelsCachePath)) return;
+            var hits = JsonSerializer.Deserialize<List<ModelHit>>(File.ReadAllText(ModelsCachePath));
+            if (hits == null || hits.Count == 0) return;
+            Models = hits.Select(ToModelItem).OrderByDescending(m => m.Size).ToList();
+            ModelsChanged?.Invoke();
+        }
+        catch { /* 缓存损坏就等后台扫描 */ }
     }
 
     private static ModelItem ToModelItem(ModelHit h)
@@ -802,7 +849,7 @@ public sealed class AppHost
         string p = h.Path.Replace('/', '\\').ToLowerInvariant();
         string ext = Path.GetExtension(h.Path).ToLowerInvariant();
 
-        if (ext is ".gguf" or ".ggml") return ("llm", "LLM / GGUF");
+        if (ext is ".gguf" or ".ggml") return ("llm", "对话模型 / GGUF");
         if (p.Contains("\\loras\\")) return ("lora", "LoRA");
         if (p.Contains("\\vae\\")) return ("vae", "VAE");
         if (p.Contains("controlnet")) return ("control", "ControlNet");
@@ -815,7 +862,7 @@ public sealed class AppHost
 
         return h.Kind switch
         {
-            "GGUF" => ("llm", "LLM / GGUF"),
+            "GGUF" => ("llm", "对话模型 / GGUF"),
             "Checkpoint" => ("ckpt", "Checkpoint"),
             "ONNX" => ("other", "ONNX"),
             _ => ("ckpt", "Checkpoint")

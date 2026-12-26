@@ -68,8 +68,42 @@ public partial class FluentWindow : Window
             UpdateStatus();
             try { await AppHost.I.EnsureEngineAsync(); } catch { }
             UpdateStatus();
-            if (App.Settings.ScanOnStart) _ = AppHost.I.ScanModelsAsync();
+            if (!App.Settings.ModelsDirConfirmed) await ConfirmModelsDirAsync();
+            if (App.Settings.ScanOnStart) _ = DelayedScanAsync();
         };
+    }
+
+    /// <summary>启动时先让界面稳定下来，再在后台扫描模型目录（先展示上次缓存的结果）</summary>
+    private async Task DelayedScanAsync()
+    {
+        await Task.Delay(1200);
+        await AppHost.I.ScanModelsAsync();
+    }
+
+    /// <summary>首次启动确认模型保存位置：不同用户的 ComfyUI 路径各不相同</summary>
+    private async Task ConfirmModelsDirAsync()
+    {
+        try
+        {
+            var candidates = await Task.Run(() => ComfyLocator.DetectAll());
+            var dlg = new ModelsSetupDialog(candidates, App.Settings.ModelsDir) { Owner = this };
+            dlg.ShowDialog();
+            App.Settings.ModelsDirConfirmed = true;
+            if (!string.IsNullOrWhiteSpace(dlg.ChosenDir) &&
+                !string.Equals(dlg.ChosenDir, App.Settings.ModelsDir, StringComparison.OrdinalIgnoreCase))
+            {
+                App.Settings.ModelsDir = dlg.ChosenDir!;
+                App.Settings.ModelScanDirs ??= new List<string>();
+                if (!App.Settings.ModelScanDirs.Contains(dlg.ChosenDir!, StringComparer.OrdinalIgnoreCase))
+                    App.Settings.ModelScanDirs.Insert(0, dlg.ChosenDir!);
+            }
+            App.Settings.Save();
+        }
+        catch
+        {
+            App.Settings.ModelsDirConfirmed = true;
+            App.Settings.Save();
+        }
     }
 
     protected override void OnClosed(EventArgs e)

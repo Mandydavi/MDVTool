@@ -17,7 +17,7 @@ public partial class ModelsPage : UserControl
     private static readonly (string Key, string Label)[] TypeOrder =
     {
         ("ckpt", "Checkpoint"), ("lora", "LoRA"), ("vae", "VAE"), ("control", "ControlNet"),
-        ("embed", "Embedding"), ("llm", "LLM / GGUF"), ("audio", "语音"), ("vision", "视觉"),
+        ("embed", "Embedding"), ("llm", "对话模型 / GGUF"), ("audio", "语音"), ("vision", "视觉"),
         ("upscale", "Upscale"), ("textenc", "Text Encoder"), ("other", "其他")
     };
 
@@ -34,7 +34,9 @@ public partial class ModelsPage : UserControl
     private void OnModelsChanged()
     {
         if (!_ready) return;
-        DirText.Text = App.Settings.ModelsDir;
+        var roots = AppHost.I.ModelScanRoots();
+        DirText.Text = string.Join("  ·  ", roots);
+        DirText.ToolTip = DirText.Text;
         BuildChips();
         Refresh();
     }

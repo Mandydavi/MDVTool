@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -23,6 +26,12 @@ public partial class SettingsPage : UserControl
 
         DownloadDirBox.Text = s.DownloadDir;
         ModelsDirBox.Text = s.ModelsDir;
+
+        _extraDirs.Clear();
+        foreach (var d in s.ModelScanDirs ?? new List<string>())
+            if (!string.IsNullOrWhiteSpace(d) && !string.Equals(d, s.ModelsDir, StringComparison.OrdinalIgnoreCase))
+                _extraDirs.Add(d);
+        RefreshScanDirs();
 
         ConflictCombo.SelectedIndex = (s.ConflictPolicy ?? "ask").ToLowerInvariant() switch
         {
@@ -192,13 +201,66 @@ public partial class SettingsPage : UserControl
         if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) box.Text = dlg.SelectedPath;
     }
 
+    private readonly List<string> _extraDirs = new();
+
+    private void RefreshScanDirs()
+    {
+        ScanDirsList.ItemsSource = null;
+        ScanDirsList.ItemsSource = _extraDirs.ToList();
+        ScanDirsEmpty.Visibility = _extraDirs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void AddScanDir_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new System.Windows.Forms.FolderBrowserDialog
+        {
+            SelectedPath = Directory.Exists(ModelsDirBox.Text) ? ModelsDirBox.Text : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Description = "选择额外扫描的模型目录（例如 E:////AI////Models）"
+        };
+        if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+        var dir = dlg.SelectedPath.TrimEnd('\\');
+        var root = (ModelsDirBox.Text ?? "").Trim().TrimEnd('\\');
+        if (string.Equals(dir, root, StringComparison.OrdinalIgnoreCase)) { AppHost.I.Toast("这个目录已经是模型根目录"); return; }
+        if (_extraDirs.Any(d => string.Equals(d, dir, StringComparison.OrdinalIgnoreCase))) { AppHost.I.Toast("该目录已在列表里"); return; }
+        _extraDirs.Add(dir);
+        RefreshScanDirs();
+        AppHost.I.Toast("已添加，点「保存目录设置」后生效");
+    }
+
+    private void RemoveScanDir_Click(object sender, RoutedEventArgs e)
+    {
+        if (ScanDirsList.SelectedItem is not string dir) { AppHost.I.Toast("请先在列表里选中要移除的目录"); return; }
+        _extraDirs.Remove(dir);
+        RefreshScanDirs();
+    }
+
     private void SaveDirs_Click(object sender, RoutedEventArgs e)
     {
         var s = App.Settings;
         if (!string.IsNullOrWhiteSpace(DownloadDirBox.Text)) s.DownloadDir = DownloadDirBox.Text.Trim();
-        if (!string.IsNullOrWhiteSpace(ModelsDirBox.Text)) s.ModelsDir = ModelsDirBox.Text.Trim();
+        if (!string.IsNullOrWhiteSpace(ModelsDirBox.Text))
+        {
+            s.ModelsDir = ModelsDirBox.Text.Trim();
+            s.ModelScanDirs = new List<string> { s.ModelsDir };
+            foreach (var d in _extraDirs)
+                if (!string.Equals(d, s.ModelsDir, StringComparison.OrdinalIgnoreCase)) s.ModelScanDirs.Add(d);
+        }
+        s.ModelsDirConfirmed = true;
         s.Save();
-        AppHost.I.Toast("目录设置已保存");
+        AppHost.I.Toast("目录设置已保存，正在重新扫描模型…");
+        _ = AppHost.I.ScanModelsAsync();
+    }
+
+    private void DetectModelsDir_Click(object sender, RoutedEventArgs e)
+    {
+        var found = ComfyLocator.DetectAll();
+        if (found.Count == 0)
+        {
+            AppHost.I.Toast("没有检测到 ComfyUI 目录，请手动选择模型目录");
+            return;
+        }
+        ModelsDirBox.Text = found[0].ModelsDir;
+        AppHost.I.Toast("已检测到：" + found[0].ModelsDir + "（点「保存目录设置」生效）");
     }
 
     // ==================================================================

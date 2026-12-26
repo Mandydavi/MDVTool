@@ -10,8 +10,12 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Padding" Value="0"/>
-            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+            <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+            <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
         </Style>
         <Style x:Key="FlListBoxItem" TargetType="ListBoxItem">
             <Setter Property="Padding" Value="0"/>
@@ -69,56 +73,64 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24,18,24,28">
+    <!-- 页面用 Grid 撑满：列表自己滚动并开启虚拟化，模型再多也只渲染可见的十几行 -->
+    <Grid Margin="24,18,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-            <!-- 顶部 -->
+        <!-- 顶部 -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="模型库" Style="{StaticResource FlPageTitle}"/>
+                <TextBlock Text="统一管理各框架下的 AI 模型：识别类型、归档目录与存储占用" Style="{StaticResource FlPageSub}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="ScanBtn" Style="{StaticResource FlBtnSecondary}" Click="Scan_Click" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <ctrl:VectorIcon Kind="refresh" Width="14" Height="14" Margin="0,0,6,0"/>
+                        <TextBlock Text="扫描目录"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- 目录信息条 -->
+        <Border Grid.Row="1" Style="{StaticResource FlCard}" Margin="0,14,0,0" Padding="14,10">
             <Grid>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="模型库" Style="{StaticResource FlPageTitle}"/>
-                    <TextBlock Text="统一管理各框架下的 AI 模型：识别类型、归档目录与存储占用" Style="{StaticResource FlPageSub}"/>
+                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8"
+                        Background="{DynamicResource FlAccentSoft}" Margin="0,0,12,0">
+                    <ctrl:VectorIcon Kind="cube" Width="17" Height="17" Foreground="{DynamicResource FlAccent}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="模型目录" FontSize="11" Foreground="{DynamicResource FlText3}"/>
+                    <TextBlock x:Name="DirText" Text="—" FontSize="12.5" Foreground="{DynamicResource FlText2}"
+                               TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="ScanBtn" Style="{StaticResource FlBtnSecondary}" Click="Scan_Click" Margin="0,0,8,0">
-                        <StackPanel Orientation="Horizontal">
-                            <ctrl:VectorIcon Kind="refresh" Width="14" Height="14" Margin="0,0,6,0"/>
-                            <TextBlock Text="扫描目录"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                <Border Grid.Column="2" Style="{StaticResource FlBadge}" VerticalAlignment="Center">
+                    <TextBlock x:Name="AutoClassText" Text="自动分类 开启" FontSize="11"
+                               Foreground="{DynamicResource FlSuccess}"/>
+                </Border>
             </Grid>
+        </Border>
 
-            <!-- 目录信息条 -->
-            <Border Style="{StaticResource FlCard}" Margin="0,14,0,0" Padding="14,10">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8"
-                            Background="{DynamicResource FlAccentSoft}" Margin="0,0,12,0">
-                        <ctrl:VectorIcon Kind="cube" Width="17" Height="17" Foreground="{DynamicResource FlAccent}"
-                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="模型目录" FontSize="11" Foreground="{DynamicResource FlText3}"/>
-                        <TextBlock x:Name="DirText" Text="—" FontSize="12.5" Foreground="{DynamicResource FlText2}"
-                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
-                    </StackPanel>
-                    <Border Grid.Column="2" Style="{StaticResource FlBadge}" VerticalAlignment="Center">
-                        <TextBlock x:Name="AutoClassText" Text="自动分类 开启" FontSize="11"
-                                   Foreground="{DynamicResource FlSuccess}"/>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <!-- 搜索 + 类型筛选 -->
-            <Grid Margin="0,14,0,0">
+        <!-- 搜索 + 类型筛选 -->
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="280"/>
                     <ColumnDefinition Width="*"/>
@@ -131,33 +143,36 @@
                 </Grid>
             </Grid>
             <WrapPanel x:Name="TypeChips" Margin="0,10,0,0"/>
+        </StackPanel>
 
-            <!-- 统计 -->
-            <Grid Margin="0,16,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="模型总数" FontSize="12" Foreground="{DynamicResource FlText2}"/>
-                    <TextBlock x:Name="StatCount" Text="0" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
-                </StackPanel>
-                <StackPanel Grid.Column="1">
-                    <TextBlock Text="存储占用" FontSize="12" Foreground="{DynamicResource FlText2}"/>
-                    <TextBlock x:Name="StatSize" Text="0 B" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Text="类型" FontSize="12" Foreground="{DynamicResource FlText2}"/>
-                    <TextBlock x:Name="StatTypes" Text="0" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
-                </StackPanel>
-            </Grid>
+        <!-- 统计 -->
+        <Grid Grid.Row="3" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="模型总数" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                <TextBlock x:Name="StatCount" Text="0" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="存储占用" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                <TextBlock x:Name="StatSize" Text="0 B" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="类型" FontSize="12" Foreground="{DynamicResource FlText2}"/>
+                <TextBlock x:Name="StatTypes" Text="0" FontSize="22" FontWeight="Bold" Margin="0,2,0,0"/>
+            </StackPanel>
+        </Grid>
 
-            <!-- 列表 -->
-            <ListBox x:Name="ModelList" ctrl:ScrollHelper.ForwardWheel="True" ItemTemplate="{StaticResource ModelRow}"
+        <!-- 列表：自己滚动 + 虚拟化 -->
+        <Grid Grid.Row="4" Margin="0,12,0,0">
+            <ListBox x:Name="ModelList" ItemTemplate="{StaticResource ModelRow}"
                      Style="{StaticResource FlListBox}" ItemContainerStyle="{StaticResource FlListBoxItem}"
-                     Margin="0,14,0,0"/>
-            <Border x:Name="EmptyBox" Style="{StaticResource FlCard}" Margin="0,8,0,0" Padding="20">
+                     Padding="0,0,4,0"/>
+            <Border x:Name="EmptyBox" Style="{StaticResource FlCard}" Margin="0,0,0,0" Padding="20"
+                    VerticalAlignment="Top" Visibility="Collapsed">
                 <StackPanel HorizontalAlignment="Center">
                     <ctrl:VectorIcon Kind="cube" Width="26" Height="26" Foreground="{DynamicResource FlText3}" HorizontalAlignment="Center"/>
                     <TextBlock Text="没有匹配的模型" FontWeight="SemiBold" Margin="0,10,0,0" HorizontalAlignment="Center"/>
@@ -165,6 +180,6 @@
                                Foreground="{DynamicResource FlText3}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
                 </StackPanel>
             </Border>
-        </StackPanel>
-    </ScrollViewer>
+        </Grid>
+    </Grid>
 </UserControl>

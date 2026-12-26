@@ -150,6 +150,7 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="下载目录" FontSize="18" FontWeight="Bold" Margin="0,4,0,14"/>
                     <Border Grid.Row="1" VerticalAlignment="Stretch" Style="{StaticResource FlCard}" Padding="18,4">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
                             <Border Style="{StaticResource Row}">
                                 <StackPanel>
@@ -161,21 +162,59 @@
                                         <Button Grid.Column="1" Style="{StaticResource FlBtnSecondary}" Content="浏览…" Margin="8,0,0,0"
                                                 Click="BrowseDownloadDir_Click"/>
                                     </Grid>
+                                    <TextBlock Text="额外扫描目录" FontWeight="SemiBold" Margin="0,16,0,0"/>
+                                    <TextBlock Text="模型库会一起扫描这些目录（例如 E://AI//Models 里的对话模型 GGUF）；下载归档仍按上面的模型根目录" Style="{StaticResource FlHint}" Margin="0,3,0,8" TextWrapping="Wrap"/>
+                                    <ListBox x:Name="ScanDirsList" MaxHeight="110" Background="Transparent" BorderThickness="0"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Padding" Value="8,5"/>
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <Border x:Name="Bd" CornerRadius="5" Background="{DynamicResource FlSurface2}" Margin="0,0,0,4" Padding="{TemplateBinding Padding}">
+                                                                <ContentPresenter/>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsSelected" Value="True">
+                                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FlAccentSoft}"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding}"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBlock x:Name="ScanDirsEmpty" Text="还没有额外扫描目录" Style="{StaticResource FlHint}" Margin="2,4,0,0"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button Style="{StaticResource FlBtnSecondary}" Height="30" Padding="12,0" Content="添加目录…" Click="AddScanDir_Click"/>
+                                        <Button Style="{StaticResource FlBtnSubtle}" Height="30" Padding="12,0" Content="移除选中" Margin="8,0,0,0" Click="RemoveScanDir_Click"/>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource RowLast}">
                                 <StackPanel>
                                     <TextBlock Text="模型目录" FontWeight="SemiBold"/>
-                                    <TextBlock Text="ComfyUI 等框架的模型根目录；扫描模型库时使用" Style="{StaticResource FlHint}" Margin="0,3,0,10"/>
+                                    <TextBlock Text="ComfyUI 等框架的模型根目录；模型库扫描与下载归档都用它。不同电脑路径不同，可点「自动检测」" Style="{StaticResource FlHint}" Margin="0,3,0,10"/>
                                     <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                         <TextBox x:Name="ModelsDirBox" Grid.Column="0" Style="{StaticResource FlInput}"/>
                                         <Button Grid.Column="1" Style="{StaticResource FlBtnSecondary}" Content="浏览…" Margin="8,0,0,0"
                                                 Click="BrowseModelsDir_Click"/>
+                                        <Button Grid.Column="2" Style="{StaticResource FlBtnSecondary}" Content="自动检测" Margin="8,0,0,0"
+                                                Click="DetectModelsDir_Click" ToolTip="在本机查找 ComfyUI 的 models 目录"/>
                                     </Grid>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
+                        </ScrollViewer>
                     </Border>
                     <Button Grid.Row="2" Style="{StaticResource FlBtnPrimary}" HorizontalAlignment="Left" Margin="0,12,0,0"
                             Click="SaveDirs_Click" Content="保存目录设置"/>

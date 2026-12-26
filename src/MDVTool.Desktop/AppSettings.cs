@@ -24,24 +24,25 @@ public sealed class AppSettings
     public static string DefaultDownloadDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
+    /// <summary>模型目录默认值：自动探测本机的 ComfyUI（配置 / 常见位置 / 各磁盘顶层），找不到就回退用户目录</summary>
     public static string DefaultModelsDir
     {
         get
         {
-            // 常见 ComfyUI 位置，存在就用，省得手动配
-            foreach (var p in new[]
-                     {
-                         @"E:\Comfy-Desktop\ComfyUI-Shared\models",
-                         @"D:\Comfy-Desktop\ComfyUI-Shared\models",
-                         @"C:\Comfy-Desktop\ComfyUI-Shared\models",
-                     })
+            try
             {
-                try { if (Directory.Exists(p)) return p; } catch { }
+                var found = ComfyLocator.DetectFirst();
+                if (found != null) return found.ModelsDir;
             }
+            catch { }
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             return Path.Combine(home, "ComfyUI", "models");
         }
     }
+
+    /// <summary>用户是否确认过模型保存位置；首次启动且未确认时会弹一次选择框</summary>
+    [JsonPropertyName("modelsDirConfirmed")]
+    public bool ModelsDirConfirmed { get; set; }
 
     [JsonPropertyName("raceSources")]
     public bool RaceSources { get; set; } = true;
@@ -228,6 +229,9 @@ public sealed class AppSettings
                     s.ModelScanDirs.RemoveAll(d => string.IsNullOrWhiteSpace(d));
                     if (s.ModelScanDirs.Count == 0 && !string.IsNullOrWhiteSpace(s.ModelsDir))
                         s.ModelScanDirs.Add(s.ModelsDir);
+                    // 老用户目录已经存在就不再打扰；新装用户仍会看到一次确认框
+                    if (!s.ModelsDirConfirmed && !string.IsNullOrWhiteSpace(s.ModelsDir) && Directory.Exists(s.ModelsDir))
+                        s.ModelsDirConfirmed = true;
                     return s;
                 }
             }
