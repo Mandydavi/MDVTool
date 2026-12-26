@@ -780,13 +780,20 @@ public sealed class AppHost
         finally { Interlocked.Exchange(ref _scanning, 0); }
     }
 
-    /// <summary>模型库扫描目录：模型根目录 + 额外扫描目录（去重）</summary>
+    /// <summary>模型库扫描目录：模型根目录 + 额外扫描目录（统一路径格式后去重，避免同一目录扫两遍）</summary>
     public List<string> ModelScanRoots()
     {
         var roots = new List<string>();
-        if (!string.IsNullOrWhiteSpace(Settings.ModelsDir)) roots.Add(Settings.ModelsDir);
-        foreach (var d in Settings.ModelScanDirs ?? new()) if (!string.IsNullOrWhiteSpace(d)) roots.Add(d);
-        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        void Add(string? d)
+        {
+            if (string.IsNullOrWhiteSpace(d)) return;
+            var t = d.Trim();
+            try { t = Path.GetFullPath(t).TrimEnd('\\'); } catch { }
+            if (!roots.Any(x => string.Equals(x, t, StringComparison.OrdinalIgnoreCase))) roots.Add(t);
+        }
+        Add(Settings.ModelsDir);
+        foreach (var d in Settings.ModelScanDirs ?? new()) Add(d);
+        return roots;
     }
 
     private static string ModelsCachePath => Path.Combine(TaskStore.DataDir, "models-cache.json");
