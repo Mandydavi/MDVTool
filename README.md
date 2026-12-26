@@ -4,7 +4,7 @@
 </picture>
 
 <p align="center">
-  <b>v2.1.2</b> &nbsp;·&nbsp; Windows 10 / 11 (64-bit) &nbsp;·&nbsp; MIT &nbsp;·&nbsp; .NET 10
+  <b>v2.1.3</b> &nbsp;·&nbsp; Windows 10 / 11 (64-bit) &nbsp;·&nbsp; MIT &nbsp;·&nbsp; .NET 10
   <br>
   <a href="../../releases/latest">下载</a> &nbsp;·&nbsp;
   <a href="../../issues">反馈</a> &nbsp;·&nbsp;
@@ -26,7 +26,7 @@
 
 ## 三秒上手
 
-1. 从 [Releases](../../releases/latest) 下载 `MDVTool-2.1.2-SingleFile.exe`，双击即用（也可以选安装向导版 `Setup.exe`）
+1. 从 [Releases](../../releases/latest) 下载 `MDVTool-2.1.3-SingleFile.exe`，双击即用（也可以选安装向导版 `Setup.exe`）
 2. 把链接粘进输入框，或直接把 `.torrent` 拖进来；粘模型仓库地址会先列出文件清单让你挑
 3. 点「开始下载」。测速、选源、校验、归类，它自己完成
 
@@ -38,11 +38,11 @@
 
 | 文件 | 适合谁 | 说明 |
 |:---|:---|:---|
-| `MDVTool-2.1.2-SingleFile.exe` | 只想拿一个 exe | 首次运行自解包到 `%LOCALAPPDATA%`，之后按版本复用 |
-| `MDVTool-2.1.2-Portable.zip` | 放 U 盘、拷走就用 | 解压后双击 `MDV Tool.exe`，不写注册表 |
-| `MDVTool-2.1.2-Setup.exe` | 想要安装向导与卸载入口 | 离线全量包，带安装向导，建开始菜单 / 桌面快捷方式与卸载项 |
-| `MDVTool-2.1.2-Bundle.zip` | 内网分发、装机合集 | 主程序、浏览器扩展分目录放好，附 MANIFEST |
-| `MDVTool-2.1.2-Update.zip` | 已在用旧版 | 只含主程序与引擎，旧版的应用内更新会自动下载它 |
+| `MDVTool-2.1.3-SingleFile.exe` | 只想拿一个 exe | 首次运行自解包到 `%LOCALAPPDATA%`，之后按版本复用 |
+| `MDVTool-2.1.3-Portable.zip` | 放 U 盘、拷走就用 | 解压后双击 `MDV Tool.exe`，不写注册表 |
+| `MDVTool-2.1.3-Setup.exe` | 想要安装向导与卸载入口 | 离线全量包，带安装向导，建开始菜单 / 桌面快捷方式与卸载项 |
+| `MDVTool-2.1.3-Bundle.zip` | 内网分发、装机合集 | 主程序、浏览器扩展分目录放好，附 MANIFEST |
+| `MDVTool-2.1.3-Update.zip` | 已在用旧版 | 只含主程序与引擎，旧版的应用内更新会自动下载它 |
 
 > **仅支持 Windows 10 / 11（64 位）**，发布包自包含，不需要安装 .NET 运行时。
 > macOS 与 Linux 不支持——界面是 C# / WPF 写的，WPF 只有 Windows 有。
@@ -177,14 +177,36 @@ MDV Tool 的发布信任分三层，各自解决不同问题，不能互相替�
 | **Windows Authenticode** | Windows 是否认可发布者身份 | 预留：尚未购买代码签名证书，验证器如实显示「未签名」 |
 
 - **官方发布清单 `release-manifest.json`**：每个版本列出全部正式产物（SingleFile / Portable / Setup / Bundle / Update）的名字、类型、大小与 SHA-256，签名对象是整份清单（`MDV-RELEASE-MANIFEST-V1` 开头的确定性文本），私钥只在发版机器上
-- **文件验证器**（设置 → 安全与验证）：拖入任意 EXE / ZIP / 安装包，读取 GitHub 最新稳定版清单，给出三种结论——**官方原版** / **文件已修改** / **无法验证**；「无法验证」只表示无法证明是官方原版，不等于恶意程序
+- **文件验证器**（设置 → 安全与验证）：拖入任意 EXE / ZIP / 安装包，可选择验证依据——GitHub 最新稳定版清单、任意历史版本的 Release 清单，或本地 `release-manifest.json`；给出三种结论——**官方原版** / **文件已修改** / **无法验证**；「无法验证」只表示无法证明是官方原版，不等于恶意程序
+- **Windows 数字签名**：拆成「签名 / 证书链 / 吊销状态」三项如实显示；未配置代码签名证书时显示「未签名」，离线导致吊销状态查不到时显示「暂时无法确认」，不会说成绝对安全
+- **更新元数据只认 Release 附件**：客户端读取的是 GitHub Release 附件里已签名的 `version.json`（`releases/latest/download/version.json`，取不到再按最新 tag 的 Release 附件），不再读 Tag / 分支源码里的文件
 - **更新只认签名清单**：`version.json` 必须带有效签名，`sha256` 必须是 64 位十六进制，`size` 有上限；任何一项不满足就拒绝更新，不会降级成「只比 SHA-256」
+- **两阶段发布**：CI 只以草稿（draft）创建 Release，维护者本机签名清单与 `version.json`、回读校验通过后才取消草稿并设为 Latest——用户不会看到未签名的 Latest
 - **安全解包**：更新包解压时拒绝路径穿越（`..`、绝对路径、盘符）、NTFS 数据流、`.lnk` 等诱导执行的文件，并限制条目数与解压体积
 - **回滚兜底**：覆盖前整目录备份；新版本 30 秒内没写健康标记就自动回滚
 
 ## 更新日志
 
-### 2.1.2 · 2026-12-26
+### 2.1.3 · 2026-12-27
+
+**安全与发版流程**
+
+- 更新检查改为读取 GitHub Release 附件里已签名的 `version.json`（`releases/latest/download/version.json` → 最新 tag 的 Release 附件 → 旧镜像兜底），不再读 Tag / 分支源码里的文件
+- 两阶段发版：CI 以草稿创建 Release，维护者本机运行 `sign-release.ps1` 签名清单与 `version.json`、回读校验通过后才取消草稿并设为 Latest
+- 文件验证器支持选择验证依据：最新稳定版 / 历史版本 tag / 本地清单；Windows 数字签名拆成「签名 / 证书链 / 吊销状态」三项如实显示
+- 修复：Fluent 界面启动时未写更新健康标记，应用内更新可能被误判启动失败而回滚
+
+**安装与卸载**
+
+- 安装向导按 Fluent 2.0 重做（暖白 + 墨蓝、圆形序号徽章、自绘圆角控件）
+- 新增专用卸载程序 `MDVUninstall.exe`：开始菜单 / 设置 → 应用 / 软件内「设置 → 关于」均可卸载，可选是否保留个人设置
+- 安装目录结构调整：运行数据统一收进 `data\`（历史记录、更新健康标记），旧版历史记录首次启动自动迁移
+- 发布包统一由 `pack.ps1` 一条流水线构建，发布清单覆盖全部正式产物
+
+<details>
+<summary><b>历史版本（2.1.2 及更早）</b></summary>
+
+**2.1.2 · 2026-12-26**
 
 **界面（Fluent 2.0）**
 
@@ -204,8 +226,6 @@ MDV Tool 的发布信任分三层，各自解决不同问题，不能互相替�
 - 历史记录入队时间每次启动被改写成当前时间
 - 自动化规则在「校验中」状态不触发
 
-<details>
-<summary><b>历史版本（2.1.1 及更早）</b></summary>
 
 **2.1.1 · 2026-12-26**
 
@@ -326,11 +346,11 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1
 
 `version.json` 是唯一入口，客户端按这个顺序走：
 
-1. **检查**：启动 10 秒后静默检查（之后每 2 小时一次）。先读仓库的 `releases.atom` 拿最新 tag，再取该 tag 下的 `version.json` —— 用 tag 地址而不是分支地址，是为了绕开 jsDelivr 对 `@main` 最长 12 小时的缓存；取不到会自动回退到 jsDelivr 分支、raw.githubusercontent 和 gcore 镜像。
+1. **检查**：启动 10 秒后静默检查（之后每 2 小时一次）。更新元数据的权威来源是 **GitHub Release 附件里已签名的 `version.json`**：先取 `releases/latest/download/version.json`（草稿与预发布不会出现在 latest 里），取不到再按 `releases.atom` 的最新 tag 取 `releases/download/{tag}/version.json`；两者都不可达时才回退到旧镜像候选（jsDelivr / raw / gcore）。不再读取 Tag / 分支源码里的 `version.json`。
 2. **提示**：版本更高就在状态条挂一个「x.x.x 可用」，点它就是开始下载，不跳浏览器。
 3. **校验**：清单必须带 `sig` 且验签通过，`sha256` 必须是 64 位十六进制、`size` 在合理范围；下载 `url` 指向的 `.zip` 覆盖包后，再比 `size` 与 `sha256`。签名对象是 `version|url|sha256|size` 这四个原始字段，公钥内置在客户端（`UpdateService.ManifestPublicKey`），私钥只在发版机器上（`%USERPROFILE%\.mdv\signing-key.pem`）——即使更新服务器被攻破，没有私钥也签不出能过校验的清单。**任何一项校验失败都直接丢弃，不装；验签失败不会降级为只比 SHA-256。**
 4. **替换**：主程序把自身复制成临时更新器（`%TEMP%\mdvupd-*`）并退出；更新器等旧进程结束后，先把安装目录整份备份到 `%LOCALAPPDATA%\MDV\Update\backup-*`，再覆盖文件、启动新版本。
-5. **确认 / 回滚**：新版本界面显示出来后写 `.mdv-health`，更新进程收到标记才删备份；30 秒内没标记或新进程提前退出，就把备份覆盖回去并重新拉起旧版本。
+5. **确认 / 回滚**：新版本界面显示出来后写 `data\.mdv-health`，更新进程收到标记才删备份；30 秒内没标记或新进程提前退出，就把备份覆盖回去并重新拉起旧版本。
 
 给 `version.json` 签名（改了 `url` / `sha256` / `size` 之后必须重签）：
 
@@ -338,20 +358,20 @@ powershell -ExecutionPolicy Bypass -File scripts\pack.ps1
 powershell -ExecutionPolicy Bypass -File scripts\sign-manifest.ps1 -Path version.json
 ```
 
-### 发版
+### 发版（两阶段）
 
 ```
 git tag v2.1.3 && git push origin v2.1.3
 ```
 
-1. GitHub Actions 跑 `scripts/pack.ps1` 构建全部产物（SingleFile / Portable / Setup / Bundle / Update）并生成 `release-manifest.json`，上传到 Release（此时清单未签名）
-2. 本机执行签名（私钥不进 CI）：
+1. GitHub Actions 跑 `scripts/pack.ps1` 构建全部产物（SingleFile / Portable / Setup / Bundle / Update）并生成 `release-manifest.json`，以 **草稿（draft）** 创建 Release 并上传全部产物与未签名清单（草稿不会出现在 `releases/latest`）
+2. 本机执行签名与发布（私钥不进 CI）：
 
    ```
    powershell -ExecutionPolicy Bypass -File scripts\sign-release.ps1 -Tag v2.1.3
    ```
 
-   它会从 Release 下载未签名清单 → 签名后覆盖上传 → 由清单里的 Update.zip 生成并签名 `version.json`（`url` 指向该 tag 的 `MDVTool-x.y.z-Update.zip`）→ 写回仓库根目录
+   脚本会：找到该 tag 的草稿 Release → 下载未签名清单 → 签名后覆盖上传 → 由 Update.zip 生成并签名 `version.json` → 重新下载两个附件核对 SHA-256 → 取消草稿并设为 Latest → 把 `version.json` 写到仓库根目录
 3. 提交并推送 `version.json` —— 客户端下次检查才会看到更新
 
 安全约束：清单缺少签名、签名无效、`sha256` 不是 64 位十六进制、包体积异常，客户端一律拒绝；验签失败不会降级为只比 SHA-256。

@@ -81,12 +81,14 @@ public static class UpdateService
             catch (Exception ex) { LastError = "读取更新源失败：" + ex.Message; return null; }
         }
 
-        // 先按「最新 tag」取文件：jsDelivr 对 @main 有最长 12 小时的缓存，
-        // 而 @v1.2.3 这种 tag 地址是实时的。tag 从 github.com 的 atom 源读（国内可达）。
-        var byTag = await TryByNewestTagAsync(feed, ct);
-        if (byTag != null) return byTag;
+        // 更新元数据的权威来源是 GitHub Release 附件里「已签名」的 version.json：
+        //   1) releases/latest/download/version.json —— GitHub 自动指向最新「已发布」的 Release（草稿/预发布不会出现）
+        //   2) 用 releases.atom 的最新 tag → releases/download/{tag}/version.json
+        // 不再读取 Tag / 分支源码里的 version.json：那是三个不同位置之一，可能还没签名或是旧内容。
+        var byRelease = await TryReleaseAssetAsync(feed, ct);
+        if (byRelease != null) return byRelease;
 
-        // 依次尝试多个镜像：国内直连 raw.githubusercontent 基本不通，jsDelivr 通常可达
+        // 兜底：旧镜像候选（本地/内网源或尚未上传附件的清单仍可工作）
         string? lastFail = null;
         foreach (var url in Candidates(feed))
         {
@@ -114,31 +116,36 @@ public static class UpdateService
         return null;
     }
 
-
-    /// <summary>从 releases.atom 读最新 tag，再取该 tag 下的 version.json（无缓存延迟）</summary>
-    private static async Task<UpdateInfo?> TryByNewestTagAsync(string feed, CancellationToken ct)
+    /// <summary>
+    /// 从 GitHub Release 附件读取已签名的 version.json。
+    /// 草稿（draft）与预发布（prerelease）不会出现在 releases/latest 里，正好满足「签名完成才发布」。
+    /// </summary>
+    private static async Task<UpdateInfo?> TryReleaseAssetAsync(string feed, CancellationToken ct)
     {
         try
         {
             var m = System.Text.RegularExpressions.Regex.Match(
-                feed, @"jsdelivr\.net/gh/([^/]+)/([^@/]+)@");
+                feed, @"(?:jsdelivr\.net/gh|raw\.githubusercontent\.com)/([^/]+)/([^@/]+)[@/]");
             if (!m.Success) return null;
 
             var owner = m.Groups[1].Value;
             var repo = m.Groups[2].Value;
 
+            // 1) 最新已发布 Release 的 version.json 附件
+            var latest = await FetchFeedAsync(
+                $"https://github.com/{owner}/{repo}/releases/latest/download/version.json", ct);
+            if (latest != null || LastError != null) return latest;
+
+            // 2) 最新 tag 对应 Release 的附件（兜底：latest 接口异常时）
             var atom = await ComfyNet.Http.GetStringAsync(
                 $"https://github.com/{owner}/{repo}/releases.atom", ct);
-
             var tag = System.Text.RegularExpressions.Regex.Match(
                 atom, @"<entry>\s*<id>[^<]*/([^/<]+)</id>");
             if (!tag.Success) return null;
 
-            var url = $"https://cdn.jsdelivr.net/gh/{owner}/{repo}@{tag.Groups[1].Value}/version.json";
-            var json = await ComfyNet.Http.GetStringAsync(url, ct);
-            var info = Finish(Parse(json), url);
-            if (info == null && LastError != null) return null;   // 签名无效等情况，别再用镜像重试
-            return info;
+            var byTag = await FetchFeedAsync(
+                $"https://github.com/{owner}/{repo}/releases/download/{tag.Groups[1].Value}/version.json", ct);
+            return byTag;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -146,7 +153,25 @@ public static class UpdateService
         }
         catch
         {
-            return null;   // 失败就走后面的常规候选
+            return null;   // 附件不可达就走后面的兜底候选
+        }
+    }
+
+    /// <summary>取一份清单并走完整校验；网络失败返回 null 且不设置 LastError，签名/内容错误会设置 LastError</summary>
+    private static async Task<UpdateInfo?> FetchFeedAsync(string url, CancellationToken ct)
+    {
+        try
+        {
+            var json = await ComfyNet.Http.GetStringAsync(url, ct);
+            return Finish(Parse(json), url);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
         }
     }
 

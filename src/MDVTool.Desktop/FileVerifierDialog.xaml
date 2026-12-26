@@ -72,9 +72,13 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="发布清单" Style="{StaticResource FlLabel}"/>
-                            <TextBlock x:Name="ManifestText" Text="GitHub 最新稳定版 release-manifest.json" Style="{StaticResource FlHint}"
-                                       Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <TextBlock Text="发布清单（验证依据）" Style="{StaticResource FlLabel}"/>
+                            <ComboBox x:Name="VersionCombo" Style="{StaticResource FlCombo}" Width="240" Height="32"
+                                      HorizontalAlignment="Left" Margin="0,4,0,0"
+                                      ItemContainerStyle="{StaticResource FlComboItem}"
+                                      SelectionChanged="VersionCombo_Changed"/>
+                            <TextBlock x:Name="ManifestText" Text="GitHub 最新稳定版 Release 附件 release-manifest.json" Style="{StaticResource FlHint}"
+                                       Margin="0,4,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Style="{StaticResource FlBtnSubtle}" Height="32" Content="换成本地清单…" Margin="10,0,6,0" Click="PickManifest_Click"/>
                         <Button x:Name="VerifyBtn" Grid.Column="2" Style="{StaticResource FlBtnPrimary}" Height="32" Padding="18,0" Content="开始验证" Click="Verify_Click"/>

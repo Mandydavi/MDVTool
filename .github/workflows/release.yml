@@ -2,14 +2,13 @@
 #
 # 用法：git tag v2.1.3 && git push origin v2.1.3
 #
-# 流程：
+# 两阶段发版：
 #   1. CI 用 scripts/pack.ps1 构建全部正式产物（SingleFile / Portable / Setup / Bundle / Update）
 #      并生成 release-manifest.json（列出每个产物的名字 / 类型 / 大小 / SHA-256）
-#   2. CI 上传全部产物 + 未签名的 release-manifest.json + version.json
-#   3. 维护者在本机运行 scripts/sign-release.ps1 完成签名并覆盖上传（私钥不进 CI）
-#      客户端与文件验证器只接受签名后的清单，未签名清单一律拒绝
-#
-# 注意：CI 不持有私钥；正式发布必须再跑一次 sign-release.ps1，否则应用内更新与文件验证器会拒绝。
+#   2. CI 以 **草稿（draft）** 创建 Release 并上传全部产物 + 未签名的 release-manifest.json + version.json
+#      —— 草稿不会出现在 releases/latest，用户看不到未签名的正式版
+#   3. 维护者在本机运行 scripts/sign-release.ps1：签名清单与 version.json → 回读校验 → 取消草稿并设为 Latest
+#      私钥不进 CI；客户端与文件验证器只认签名后的清单，未签名清单一律拒绝
 
 name: release
 
@@ -75,8 +74,8 @@ jobs:
       - name: 创建 Release
         uses: softprops/action-gh-release@v2
         with:
+          draft: true
           prerelease: false
-          make_latest: true
           files: |
             dist/MDVTool-${{ env.version }}-SingleFile.exe
             dist/MDVTool-${{ env.version }}-Portable.zip
@@ -101,4 +100,4 @@ jobs:
 
             仅支持 Windows 10 / 11（64 位），无需安装 .NET 运行时。
 
-            > 发布清单由维护者在本机签名后覆盖上传；未签名的清单会被客户端与文件验证器拒绝。
+            > 本 Release 由 CI 以草稿创建，维护者运行 `scripts/sign-release.ps1` 完成签名并校验后才正式发布；未签名的清单会被客户端与文件验证器拒绝。

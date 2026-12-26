@@ -19,11 +19,51 @@ public partial class FileVerifierDialog : Window
     private string? _manifestError;
     private FileVerifyResult? _last;
     private bool _busy;
+    private bool _loadingVersions;
+    private const string LatestItem = "最新版本（latest）";
+    private const string LocalItem = "本地清单文件…";
 
     public FileVerifierDialog()
     {
         InitializeComponent();
         UpdateManifestText();
+        Loaded += async (_, _) => await LoadVersionsAsync();
+    }
+
+    private async Task LoadVersionsAsync()
+    {
+        _loadingVersions = true;
+        var tags = await ReleaseVerifier.ListReleaseTagsAsync(CancellationToken.None);
+        VersionCombo.Items.Clear();
+        VersionCombo.Items.Add(LatestItem);
+        foreach (var t in tags) VersionCombo.Items.Add(t);
+        VersionCombo.Items.Add(LocalItem);
+        VersionCombo.SelectedIndex = 0;
+        _loadingVersions = false;
+    }
+
+    private void VersionCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingVersions || VersionCombo.SelectedItem is not string item) return;
+        if (item == LocalItem)
+        {
+            PickLocalManifest();
+            if (!_manifestIsLocal)
+            {
+                _loadingVersions = true;
+                VersionCombo.SelectedIndex = 0;
+                _loadingVersions = false;
+            }
+            return;
+        }
+        _manifestIsLocal = false;
+        _manifestSource = item == LatestItem
+            ? ReleaseVerifier.DefaultManifestUrl
+            : ReleaseVerifier.ManifestUrlForTag(item);
+        _manifest = null;
+        _manifestError = null;
+        UpdateManifestText();
+        ResultCard.Visibility = Visibility.Collapsed;
     }
 
     private void Header_Drag(object sender, MouseButtonEventArgs e)
@@ -86,6 +126,17 @@ public partial class FileVerifierDialog : Window
 
     private void PickManifest_Click(object sender, RoutedEventArgs e)
     {
+        PickLocalManifest();
+        if (_manifestIsLocal && VersionCombo.Items.Count > 0)
+        {
+            _loadingVersions = true;
+            VersionCombo.SelectedIndex = VersionCombo.Items.Count - 1;
+            _loadingVersions = false;
+        }
+    }
+
+    private void PickLocalManifest()
+    {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
             Title = "选择本地发布清单（release-manifest.json）",
@@ -96,13 +147,16 @@ public partial class FileVerifierDialog : Window
         _manifestSource = dlg.FileName;
         _manifestIsLocal = true;
         _manifest = null;
+        _manifestError = null;
         UpdateManifestText();
         ResultCard.Visibility = Visibility.Collapsed;
     }
 
     private void UpdateManifestText()
     {
-        ManifestText.Text = _manifestIsLocal ? "本地清单：" + _manifestSource : "GitHub 最新稳定版 release-manifest.json";
+        if (_manifestIsLocal) ManifestText.Text = "本地清单：" + _manifestSource;
+        else if (_manifestSource == ReleaseVerifier.DefaultManifestUrl) ManifestText.Text = "GitHub 最新稳定版 Release 附件 release-manifest.json";
+        else ManifestText.Text = "Release 附件：" + _manifestSource;
     }
 
     // ==================================================================

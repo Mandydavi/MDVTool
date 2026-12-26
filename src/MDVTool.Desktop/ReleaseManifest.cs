@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -102,9 +103,44 @@ public sealed class FileVerifyResult
 /// </summary>
 public static class ReleaseVerifier
 {
+    public const string RepoSlug = "Mandydavi/MDVTool";
+
     /// <summary>最新稳定版的官方发布清单（GitHub Releases 的 latest 重定向）</summary>
     public const string DefaultManifestUrl =
         "https://github.com/Mandydavi/MDVTool/releases/latest/download/release-manifest.json";
+
+    /// <summary>指定 tag 的官方发布清单（用于验证历史版本）</summary>
+    public static string ManifestUrlForTag(string tag) =>
+        $"https://github.com/{RepoSlug}/releases/download/{tag.Trim()}/release-manifest.json";
+
+    /// <summary>列出已发布 Release 的 tag（最新在前）；失败返回空列表，界面会退回「最新版本 + 本地清单」</summary>
+    public static async Task<List<string>> ListReleaseTagsAsync(CancellationToken ct)
+    {
+        var tags = new List<string>();
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get,
+                $"https://api.github.com/repos/{RepoSlug}/releases?per_page=30");
+            req.Headers.UserAgent.ParseAdd("MDVTool/2.1");
+            req.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var resp = await ComfyNet.Http.SendAsync(req, ct);
+            resp.EnsureSuccessStatusCode();
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return tags;
+            foreach (var r in doc.RootElement.EnumerateArray())
+            {
+                if (r.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) continue;
+                if (r.TryGetProperty("tag_name", out var t) && t.ValueKind == JsonValueKind.String)
+                {
+                    var tag = t.GetString();
+                    if (!string.IsNullOrWhiteSpace(tag)) tags.Add(tag!);
+                }
+            }
+        }
+        catch { /* 离线 / 限流：只提供最新版本与本地清单 */ }
+        return tags;
+    }
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -246,15 +282,28 @@ public static class ReleaseVerifier
             res.Lines.Add(new CheckLine { Label = "文件类型", Value = art.Type, State = "info" });
 
         // ---- Windows Authenticode（可选项：没有代码签名证书时如实显示未签名）----
-        var (signed, trusted, subject) = CheckAuthenticode(path);
+        var ai = CheckAuthenticode(path);
         res.Lines.Add(new CheckLine
         {
             Label = "Windows 数字签名",
-            Value = !signed
-                ? "未签名（尚未配置代码签名证书）"
-                : trusted ? "有效 · " + subject : "已签名但证书链不受信任 · " + subject,
-            State = !signed ? "info" : trusted ? "ok" : "warn"
+            Value = !ai.Signed ? "未签名（尚未配置代码签名证书）" : "已签名 · " + ai.Subject,
+            State = !ai.Signed ? "info" : "ok"
         });
+        if (ai.Signed)
+        {
+            res.Lines.Add(new CheckLine
+            {
+                Label = "证书链",
+                Value = ai.ChainTrusted ? "可信" : "不可信或不受系统信任",
+                State = ai.ChainTrusted ? "ok" : "warn"
+            });
+            res.Lines.Add(new CheckLine
+            {
+                Label = "证书吊销状态",
+                Value = ai.RevocationText,
+                State = ai.Revocation == "Checked" ? "ok" : (ai.Revocation == "Revoked" ? "fail" : "warn")
+            });
+        }
 
         if (hashOk && sizeOk)
         {
@@ -308,24 +357,32 @@ public static class ReleaseVerifier
     [DllImport("wintrust.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
     private static extern int WinVerifyTrust(IntPtr hwnd, [MarshalAs(UnmanagedType.LPStruct)] Guid actionId, ref WinTrustData data);
 
-    public static (bool Signed, bool Trusted, string Subject) CheckAuthenticode(string path)
+    /// <summary>Authenticode 验证结果：把「签名 / 证书链 / 吊销状态」拆开如实报告</summary>
+    public sealed class AuthenticodeInfo
     {
-        string subject = "";
-        try
-        {
-            // CreateFromSignedFile 是唯一能直接从 PE 的 Authenticode 签名里取签名者证书的 API，
-            // .NET 10 标记为过时但没有等价替代（X509CertificateLoader 只能读证书文件）。
-#pragma warning disable SYSLIB0057
-            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
-#pragma warning restore SYSLIB0057
-            subject = cert.Subject;
-        }
-        catch
-        {
-            return (false, false, ""); // 没有 Authenticode 签名（或不是可签名的 PE 文件）
-        }
+        public bool Signed { get; set; }
+        public string Subject { get; set; } = "";
+        public string Thumbprint { get; set; } = "";
+        public bool ChainTrusted { get; set; }
+        /// <summary>Checked / Unavailable / Revoked / NotChecked</summary>
+        public string Revocation { get; set; } = "NotChecked";
 
-        bool trusted = false;
+        public string RevocationText => Revocation switch
+        {
+            "Checked" => "已检查（通过）",
+            "Revoked" => "证书已被吊销",
+            "Unavailable" => "暂时无法确认（离线或缓存不可用）",
+            _ => "未检查"
+        };
+    }
+
+    private const int CertERevoked = unchecked((int)0x80092010);
+    private const int TrustENoSignature = unchecked((int)0x800B0100);
+    private const int TrustESubjectNotTrusted = unchecked((int)0x800B0004);
+
+    /// <summary>调用 WinVerifyTrust 校验证书链；revocation=1 表示同时检查吊销（缓存优先，离线不阻塞）</summary>
+    private static int VerifyTrust(string path, int revocation)
+    {
         IntPtr filePtr = IntPtr.Zero;
         try
         {
@@ -337,33 +394,78 @@ public static class ReleaseVerifier
             var data = new WinTrustData
             {
                 cbStruct = Marshal.SizeOf<WinTrustData>(),
-                dwUIChoice = 2,                 // WTD_UI_NONE
-                fdwRevocationChecks = 0,        // WTD_REVOKE_NONE
-                dwUnionChoice = 1,              // WTD_CHOICE_FILE
+                dwUIChoice = 2,                     // WTD_UI_NONE
+                fdwRevocationChecks = revocation,   // 0 = NONE，1 = WHOLECHAIN
+                dwUnionChoice = 1,                  // WTD_CHOICE_FILE
                 pFile = Marshal.AllocHGlobal(Marshal.SizeOf<WinTrustFileInfo>()),
-                dwStateAction = 1,              // WTD_STATEACTION_VERIFY
-                dwProvFlags = 0x00001000        // WTD_CACHE_ONLY_URL_RETRIEVAL：离线也不卡住
+                dwStateAction = 1,                  // WTD_STATEACTION_VERIFY
+                dwProvFlags = 0x00001000            // WTD_CACHE_ONLY_URL_RETRIEVAL：离线也不卡住
             };
             Marshal.StructureToPtr(fi, data.pFile, false);
             try
             {
                 int hr = WinVerifyTrust(IntPtr.Zero, WinTrustActionGenericVerifyV2, ref data);
-                trusted = hr == 0;
-                // 释放状态数据
-                data.dwStateAction = 2;         // WTD_STATEACTION_CLOSE
+                data.dwStateAction = 2;             // WTD_STATEACTION_CLOSE
                 try { WinVerifyTrust(IntPtr.Zero, WinTrustActionGenericVerifyV2, ref data); } catch { }
+                return hr;
             }
             finally
             {
                 Marshal.FreeHGlobal(data.pFile);
             }
         }
-        catch { }
+        catch
+        {
+            return TrustENoSignature;
+        }
         finally
         {
             if (filePtr != IntPtr.Zero) Marshal.FreeHGlobal(filePtr);
         }
+    }
 
-        return (true, trusted, subject);
+    /// <summary>
+    /// 读取并校验证书：先带吊销检查（缓存优先），失败再单独判断证书链；
+    /// 离线时吊销状态会如实报告为「暂时无法确认」，不会说成绝对安全。
+    /// </summary>
+    public static AuthenticodeInfo CheckAuthenticode(string path)
+    {
+        var info = new AuthenticodeInfo();
+        try
+        {
+            // CreateFromSignedFile 是唯一能直接从 PE 的 Authenticode 签名里取签名者证书的 API，
+            // .NET 10 标记为过时但没有等价替代（X509CertificateLoader 只能读证书文件）。
+#pragma warning disable SYSLIB0057
+            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+#pragma warning restore SYSLIB0057
+            info.Signed = true;
+            info.Subject = cert.Subject;
+            info.Thumbprint = cert.Thumbprint;
+        }
+        catch
+        {
+            return info; // 没有 Authenticode 签名（或不是可签名的 PE 文件）
+        }
+
+        int hrRev = VerifyTrust(path, 1);           // 含吊销检查
+        if (hrRev == 0)
+        {
+            info.ChainTrusted = true;
+            info.Revocation = "Checked";
+            return info;
+        }
+        if (hrRev == CertERevoked)
+        {
+            info.ChainTrusted = false;
+            info.Revocation = "Revoked";
+            return info;
+        }
+
+        // 吊销检查失败（离线 / 缓存缺失等）→ 不查吊销再判断证书链本身
+        int hr = VerifyTrust(path, 0);
+        info.ChainTrusted = hr == 0;
+        info.Revocation = hr == 0 ? "Unavailable" : "NotChecked";
+        if (hr == TrustESubjectNotTrusted) info.ChainTrusted = false;
+        return info;
     }
 }
